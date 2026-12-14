@@ -114,53 +114,8 @@
 <li>Installer les dépendances du langage retenu et exécuter les blocs dans leur ordre.</li>
 <li>Comparer les statistiques, coefficients et graphiques au support. Vérifier l’échantillon et les variables avant de comparer les dernières décimales.</li>
 </ol>
-<h2 id="econometrie-l3-uco-niort">Économétrie L3 — UCO Niort</h2>
-<p>La <a href="/teaching/econometrics-niort/">page du cours</a> distingue les séances. La séance 1 porte sur la covariance, la corrélation et la régression simple ; la séance 2 développe l’échantillonnage, les probabilités et l’inférence. Chaque dossier contient le support, la série, les versions Python/R/Stata, leurs notebooks et un simulateur.</p>
-<ul>
-<li><a href="/files/teaching/niort/econometrics/session-01.zip">Dossier complet de la séance 1</a></li>
-<li><a href="/files/teaching/niort/econometrics/session-02.zip">Dossier complet de la séance 2</a></li>
-</ul>
-<h3 id="python">Python</h3>
-<p>Utilisez Python 3.10 ou plus récent. Depuis un environnement de travail, installez :</p>
-<pre class="z-code"><code><span class="z-text z-plain">python -m pip install numpy pandas matplotlib scipy statsmodels wooldridge jupyterlab
-</span></code></pre>
-<p>À la racine de la séance 1 :</p>
-<pre class="z-code"><code><span class="z-text z-plain">python code/seance01.py
-</span><span class="z-text z-plain">python code/td01.py
-</span><span class="z-text z-plain">jupyter lab
-</span></code></pre>
-<p>À la racine de la séance 2 :</p>
-<pre class="z-code"><code><span class="z-text z-plain">python code/seance02.py
-</span><span class="z-text z-plain">python code/td02.py
-</span></code></pre>
-<p>Les blocs Python du cours sont autonomes et peuvent aussi être exécutés dans Spyder ou Colab. Les scripts chargent les jeux pédagogiques via <code>wooldridge</code>. Les fichiers <code>.dta</code> fournis permettent de travailler avec Stata et de consulter les mêmes bases. Les utilitaires <code>generer_dta.py</code> et <code>generer_annexes.py</code> servent respectivement à exporter les données et à produire les annexes.</p>
-<h3 id="r-et-notebooks">R et notebooks</h3>
-<p>Installez les paquets utilisés par les scripts :</p>
-<pre data-lang="r" class="language-r z-code"><code class="language-r" data-lang="r"><span class="z-source z-r"><span class="z-meta z-function-call z-name z-r"><span class="z-support z-function z-r">install.packages</span></span><span class="z-meta z-function-call z-arguments z-r"><span class="z-punctuation z-section z-arguments z-begin z-r">(</span><span class="z-meta z-function-call z-name z-r"><span class="z-support z-function z-r">c</span></span><span class="z-meta z-function-call z-arguments z-r"><span class="z-punctuation z-section z-arguments z-begin z-r">(</span><span class="z-string z-quoted z-double z-r"><span class="z-punctuation z-definition z-string z-begin z-r">&quot;</span>wooldridge<span class="z-punctuation z-definition z-string z-end z-r">&quot;</span></span><span class="z-punctuation z-separator z-arguments z-r">,</span> <span class="z-string z-quoted z-double z-r"><span class="z-punctuation z-definition z-string z-begin z-r">&quot;</span>ggplot2<span class="z-punctuation z-definition z-string z-end z-r">&quot;</span></span><span class="z-punctuation z-separator z-arguments z-r">,</span> <span class="z-string z-quoted z-double z-r"><span class="z-punctuation z-definition z-string z-begin z-r">&quot;</span>IRkernel<span class="z-punctuation z-definition z-string z-end z-r">&quot;</span></span><span class="z-punctuation z-section z-arguments z-end z-r">)</span></span><span class="z-punctuation z-section z-arguments z-end z-r">)</span></span>
-</span><span class="z-source z-r">IRkernel<span class="z-punctuation z-accessor z-colons z-r">::</span><span class="z-meta z-function-call z-name z-r"><span class="z-variable z-function z-r">installspec</span></span><span class="z-meta z-function-call z-arguments z-r"><span class="z-punctuation z-section z-arguments z-begin z-r">(</span><span class="z-punctuation z-section z-arguments z-end z-r">)</span></span>
-</span></code></pre>
-<p>Puis, depuis la racine de la séance :</p>
-<pre class="z-code"><code><span class="z-text z-plain">Rscript code/seance01.R
-</span><span class="z-text z-plain">Rscript code/td01.R
-</span></code></pre>
-<p>Pour la séance 2, remplacez <code>01</code> par <code>02</code>. Ouvrez les notebooks <code>_python.ipynb</code> avec un noyau Python, et les notebooks <code>_R.ipynb</code> avec un noyau R. Exécutez les cellules dans l’ordre. Dans Colab, utilisez un environnement adapté au langage du notebook.</p>
-<h3 id="stata">Stata</h3>
-<p>Les scripts utilisent les noms simples des fichiers <code>.dta</code>. Définissez le dossier courant sur <code>donnees/</code>, puis appelez les scripts :</p>
-<pre class="z-code"><code><span class="z-text z-plain">cd &quot;chemin/vers/la/seance/donnees&quot;
-</span><span class="z-text z-plain">do &quot;../code/seance01.do&quot;
-</span><span class="z-text z-plain">do &quot;../code/td01.do&quot;
-</span></code></pre>
-<p>Remplacez <code>01</code> par <code>02</code> pour la séance 2. Stata doit pouvoir écrire dans le dossier courant pour créer ses fichiers et graphiques. Les versions Stata utilisent les données locales et n’exigent pas le paquet Python.</p>
-<h3 id="resultats-et-ecarts-entre-langages">Résultats et écarts entre langages</h3>
-<p>Les scripts affichent des statistiques descriptives, covariances, corrélations, estimations et tests, puis produisent les figures indiquées dans les commentaires de chaque bloc. Certains blocs ouvrent des fenêtres graphiques : fermez-les pour poursuivre. Les simulations fixent une graine, mais Python, R et Stata utilisent des générateurs différents ; les tirages et les dernières décimales peuvent donc différer. Comparez les résultats déterministes à une tolérance numérique raisonnable.</p>
-<h2 id="microeconomics">Microéconomie III — Niort</h2>
-<p>La <a href="/teaching/microeconomics-iii-niort/">page du cours</a> classe les documents en trois parties. Les simulateurs de la partie II concernent les jeux répétés et le jeu de pile ou face. La partie III associe le cours des séances V à VIII aux séries 5 à 8, aux suppléments, aux programmes Python/R et aux simulateurs de risque, de diversification, de portefeuille et d’information.</p>
-<p>Après extraction du <a href="/files/teaching/niort/microeconomics-iii/part-3.zip">dossier de la partie III</a> :</p>
-<pre class="z-code"><code><span class="z-text z-plain">python -m pip install numpy pandas scipy matplotlib
-</span><span class="z-text z-plain">python code/partie3.py
-</span><span class="z-text z-plain">Rscript code/partie3.R
-</span></code></pre>
-<p>Les commentaires identifient chaque bloc et le calcul correspondant au support. Les figures sont écrites dans le dossier courant. Les simulateurs s’ouvrent directement dans le navigateur.</p>
+<h2 id="microeconomics">UCO Niort</h2>
+<p><a href="/teaching/microeconomics-iii-niort/">Student Access</a></p>
 <h2 id="autres-cours">Autres cours</h2>
 <ul>
 <li><a href="/teaching/econometrics-l3/">Économétrie L3 à Cergy</a> : exercices par chapitre, collection de données avec dictionnaires et formats d’origine, puis anciens CC classés par année. Les documents « Answer key » sont les corrigés fournis ; leurs dates historiques restent celles de l’épreuve.</li>
