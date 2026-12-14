@@ -13,7 +13,7 @@ from unittest.mock import patch
 from admin import cross_check, read_roster
 from preview import demo
 from resources import sync
-from server import END, app_for, permitted
+from server import END, app_for, mailer, permitted
 from store import SITE, replace_roster, revoke, student_key, transaction
 
 sys.path.insert(0,str(SITE/'scripts'))
@@ -35,9 +35,10 @@ class Portal(unittest.TestCase):
         self.rights = {self.both:1, self.micro:0}
         replace_roster(self.path,self.rights)
         self.now = END-86400
-        self.client = self.make()
+        self.inbox = []
+        self.client = self.make(lambda code,pin: self.inbox.append(pin))
 
-    def make(self,send=None):
+    def make(self,send):
         return app_for(self.path, self.key, ORIGIN, send=send, clock=lambda:self.now).test_client()
 
     def get(self, url, **kwargs):
@@ -51,6 +52,11 @@ class Portal(unittest.TestCase):
 
     def login(self,code='000001'):
         res = self.post(student=code)
+        self.assertEqual(res.status_code,200)
+        self.assertNotIn(b'Preview inbox',res.data)
+        self.assertNotIn(self.inbox[-1].encode(),res.data)
+        self.assertIsNone(self.client.get_cookie('__Host-niort',domain='campus.example'))
+        res = self.post('/verify',pin=self.inbox.pop())
         self.assertEqual(res.status_code,303)
         for flag in ('Secure','HttpOnly','SameSite=Lax','Max-Age=28800'):
             self.assertIn(flag,res.headers['Set-Cookie'])
@@ -64,7 +70,8 @@ class Portal(unittest.TestCase):
         self.assertEqual(self.get('/login',method='POST',data={'student':'000001'}).status_code,403)
         self.assertEqual(self.get('/?student=000001').status_code,400)
         bad = [self.post(student=c) for c in ('000003','123','１２３４５６','000001 ')]
-        self.assertTrue(all(r.status_code==401 and r.data==bad[0].data for r in bad))
+        self.assertTrue(all(r.status_code==200 and r.data==bad[0].data for r in bad))
+        self.assertFalse(self.inbox)
         self.assertNotIn(b'000003', bad[0].data)
 
     def test_scope_and_signout(self):
@@ -89,9 +96,12 @@ class Portal(unittest.TestCase):
         with transaction(self.path) as db:
             revoke(db,self.both)
         self.assertEqual(self.get('/open/3').status_code,401)
+        self.client.delete_cookie('__Host-niort',domain='campus.example')
         self.login()
         replace_roster(self.path,{self.both:0})
         self.assertEqual(self.get('/open/3').status_code,401)
+        self.client.delete_cookie('__Host-niort',domain='campus.example')
+        self.now += 60
         self.login()
         self.assertEqual(self.get('/open/3').status_code,404)
         replace_roster(self.path,{})
@@ -101,6 +111,7 @@ class Portal(unittest.TestCase):
         self.login()
         self.now += 1800
         self.assertEqual(self.get('/open/0').status_code,401)
+        self.client.delete_cookie('__Host-niort',domain='campus.example')
         self.login()
         for i in range(31):
             self.now += 900
@@ -112,12 +123,12 @@ class Portal(unittest.TestCase):
 
     def test_rate(self):
         for _ in range(5):
-            self.assertEqual(self.post(student='invalid').status_code,401)
+            self.assertEqual(self.post(student='invalid').status_code,200)
         self.assertEqual(self.post(student='000001').status_code,429)
         self.now += 60
         self.login()
         with transaction(self.path) as db:
-            for i in range(54):
+            for i in range(53):
                 self.assertTrue(permitted(db,str(i),self.now))
             self.assertFalse(permitted(db,'new',self.now))
 
@@ -137,6 +148,48 @@ class Portal(unittest.TestCase):
         self.assertEqual(self.post('/verify',pin=box[0]).status_code,303)
         self.assertEqual(self.get('/open/3').status_code,200)
         self.assertEqual(self.post('/verify',pin=box[0]).status_code,401)
+
+    def test_delivery_required(self):
+        with self.assertRaises(ValueError):
+            self.make(None)
+        with patch.dict(os.environ,{},clear=True), self.assertRaises(ValueError):
+            mailer()
+        with patch.dict(os.environ,dict(NIORT_MAIL_DOMAIN='etud.uco.fr',
+                NIORT_SMTP_HOST='mail.example',NIORT_SMTP_USER='test@example.org',
+                NIORT_SMTP_PASSWORD='synthetic')), patch('server.smtplib.SMTP_SSL') as smtp, \
+                patch('server.OUTBOX.submit',side_effect=lambda fn,*args:fn(*args)):
+            self.client = self.make(mailer())
+            self.post(student='000003')
+            smtp.assert_not_called()
+            self.post(student='000001')
+            message = smtp.return_value.__enter__.return_value.send_message.call_args.args[0]
+            self.assertTrue(str(message['To'])=='000001@etud.uco.fr')
+            self.assertEqual(self.get('/open/0').status_code,401)
+            os.environ['NIORT_MAIL_DOMAIN']='example.org'
+            with self.assertRaises(ValueError):
+                mailer()
+
+    def test_challenge_bound_to_browser_and_revocable(self):
+        self.post(student='000001')
+        old = self.inbox.pop()
+        first = self.client
+        self.client = self.make(lambda *_: None)
+        self.assertEqual(self.post('/verify',pin=old).status_code,401)
+        self.client = first
+        self.post(student='000001')
+        with transaction(self.path) as db:
+            self.assertEqual(db.execute('SELECT count(*) FROM challenges').fetchone()[0],1)
+            revoke(db,self.both)
+        self.assertEqual(self.post('/verify',pin=self.inbox.pop()).status_code,401)
+        self.assertEqual(self.get('/open/0').status_code,401)
+
+    def test_four_wrong_codes_cancel(self):
+        self.post(student='000001')
+        pin = self.inbox.pop()
+        for _ in range(4):
+            self.assertEqual(self.post('/verify',pin='00000000' if pin!='00000000' else '11111111').status_code,401)
+        self.now += 60
+        self.assertEqual(self.post('/verify',pin=pin).status_code,401)
 
     def test_expired_email(self):
         sent = threading.Event()

@@ -7,7 +7,8 @@
 | Vérification | Résultat observé |
 | --- | --- |
 | Liste privée | Concordance intégrale du Markdown et des trois feuilles Excel. Deux imports temporaires identiques. 16 en micro, 9 dans les deux cours, 7 en micro seule. Aucun identifiant réel dans les tests. |
-| Serveur | 10 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux, code de vérification simulé, expiration et non-réutilisation. |
+| Serveur | 13 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux. |
+| Courriel obligatoire | Relais SMTP simulé, adresse universitaire reconstruite, aucun envoi pour un matricule inconnu, refus sans configuration, liaison au navigateur, révocation, expiration, limite de quatre échecs et non-réutilisation. |
 | Ressources | Deux synchronisations locales, 26 entrées Microeconomics III et 54 Econometrics. GET, HEAD et Range, contenu binaire comparé, contrôle des ZIP. Rejet d’un manifeste à classification interdite. |
 | Types servis | 18 PDF, 16 DTA, 10 HTML, 10 Python, 8 notebooks, 7 ZIP, 5 R, 4 Stata DO et 2 guides texte. Les exécutables et notebooks restent des téléchargements. Aucun programme pédagogique n’est exécuté sur le serveur. |
 | Chrome | 390 et 1 440 px, authentification au clavier, droits, liens directs, affichage et téléchargement de démonstration, sortie, retour à Teaching. Tests locaux des deux catalogues réels et des 10 HTML en mémoire, 120 questions parcourues par largeur, aucun débordement horizontal ou erreur de script. |

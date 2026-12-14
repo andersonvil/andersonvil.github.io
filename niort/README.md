@@ -30,6 +30,8 @@ Ouvrir [Teaching](http://127.0.0.1:8118/teaching/) ou [Student Access](http://lo
 | `000001` | Econometrics et Microeconomics III |
 | `000002` | Microeconomics III uniquement |
 
+Saisir un matricule fictif, puis recopier les huit chiffres affichés dans **Preview inbox** et choisir **Verify and continue**. En cas de besoin, **Start again** permet de demander un nouveau code. Cette boîte de réception simulée existe uniquement dans la démonstration locale. Aucun courriel ne part de cette démonstration.
+
 Dans la démo, les liens Teaching pointent vers le service local. Les deux anciennes routes de cours y redirigent. Le build destiné à Pages reste indépendant de cette substitution. Les URL de documents n’acceptent aucun chemin de stockage.
 
 ## 2. Vérifier la liste privée et les ressources
@@ -57,11 +59,13 @@ Le dernier contrôle transmet en mémoire les réponses authentifiées au naviga
 
 Le manifeste privé `plan.json` et les guides `metrics.txt`, `micro.txt` sont déjà prêts dans le dossier privé. Pour les recréer sur un autre poste, placer le dossier vide à côté de `Niort`, récupérer localement le commit source `c05d5e2` et lancer une seule fois `& $python niort/migrate.py $private`. Cette commande refuse d’écraser les fichiers existants. Conserver une sauvegarde privée indépendante de Git en prévision d’une éventuelle purge ultérieure.
 
-## 3. Choisir le mode de connexion avant toute mise en service
+## 3. Vérification obligatoire par courriel universitaire
 
-**Décision à faire valider expressément par le propriétaire.** Le matricule à six chiffres peut être deviné ou connu d’un tiers. Toute personne qui le connaît peut usurper les droits de cet étudiant dans le mode `id-approved`. Les plafonds réduisent le nombre d’essais, sans prouver l’identité. Réserver ce mode aux supports pédagogiques ordinaires et examens blancs déjà destinés aux étudiants. Exclure les notes, données personnelles et examens confidentiels de ce service, même dans une archive. Une classification manuelle erronée peut échapper aux contrôles.
+**Option 2 retenue par le propriétaire.** Le matricule à six chiffres est prévisible. Il identifie l’inscription, puis l’étudiant doit prouver qu’il a accès à sa boîte universitaire. La production refuse de démarrer sans configuration de messagerie. Aucun accès par matricule seul n’est prévu. Une boîte partagée ou compromise reste un risque. Exclure les notes, données personnelles et examens confidentiels de ce service, même dans une archive.
 
-Je recommande le mode `email` pour la production. Après le matricule, un code aléatoire de huit chiffres est adressé à l’adresse universitaire reconstruite sur le serveur. Il expire après cinq minutes ou quatre échecs et ne sert qu’une fois. Faire confirmer le domaine par l’UCO, utiliser un relais SMTP autorisé en TLS sur le port 465 et tester l’envoi avec une boîte de recette. Aucun courriel réel n’a été envoyé. L’envoi asynchrone n’a pas de file persistante. En cas d’échec, recommencer après vérification du relais. Ne jamais journaliser destinataires, contenu ou codes. Vérifier les règles de conservation du fournisseur.
+Le serveur reconstruit l’adresse à partir du matricule et du domaine `@etud.uco.fr` indiqué dans la référence privée. Il envoie un code aléatoire de huit chiffres uniquement aux inscrits. La page de réponse est identique pour une demande inconnue. Le code est lié au navigateur de la demande et expire après cinq minutes ou quatre échecs. Il ne sert qu’une fois. Recommencer dans le même navigateur invalide la demande précédente. Voir les [recommandations OWASP sur les codes à usage unique](https://cheatsheetseries.owasp.org/cheatsheets/Multifactor_Authentication_Cheat_Sheet.html#one-time-password-otp-handling-and-storage).
+
+Utiliser un relais SMTP autorisé en TLS sur le port 465 et tester l’envoi avec une boîte de recette universitaire après accord. Aucun courriel réel n’a été envoyé. L’envoi asynchrone n’a pas de file persistante. En cas d’échec, recommencer après vérification du relais. Ne jamais journaliser destinataires, contenu ou codes. Vérifier les règles de conservation du fournisseur.
 
 Le serveur vérifie les droits à chaque liste, page, ouverture et téléchargement, y compris HEAD et Range. Les sessions aléatoires sont conservées sous empreinte serveur, avec un cookie `__Host-` Secure, HttpOnly et SameSite=Lax. Expiration après 30 minutes sans requête ou huit heures au total, avec fermeture de l’année au 1er septembre 2027 à 00 h UTC, date retenue à confirmer. Les requêtes POST exigent l’origine exacte. Les pages et fichiers portent `private, no-store`. Les HTML pédagogiques utilisent un bac à sable CSP sans accès à l’origine du portail. Les fichiers téléchargés restent copiables.
 
@@ -85,7 +89,7 @@ $env:NIORT_KEY = & $python -c "import secrets; print(secrets.token_hex(32))"
 ```
 
 4. Avant la synchronisation, contrôler les 80 entrées et les membres d’archives dans le plan. L’import des droits est transactionnel, la synchronisation des ressources aussi. Pour une première installation, ne démarrer le service qu’après les deux confirmations. Un import remplace l’ensemble des droits à partir de la référence et révoque immédiatement les comptes modifiés ou retirés. Réimporter la même liste conserve les sessions inchangées.
-5. Pour le serveur, configurer `NIORT_ORIGIN` avec l’origine HTTPS exacte **sans** barre finale. Fixer `NIORT_MODE` au mode approuvé. Pour `email`, compléter `NIORT_MAIL_DOMAIN` sans @, `NIORT_SMTP_HOST`, `NIORT_SMTP_USER` avec l’adresse expéditrice et `NIORT_SMTP_PASSWORD`. Démarrer `& $python niort/server.py` comme service supervisé. Il écoute sur 127.0.0.1:8120. Ne permettre aucun accès direct à ce port.
+5. Pour le serveur, configurer `NIORT_ORIGIN` avec l’origine HTTPS exacte **sans** barre finale. Conserver `NIORT_MODE=email` et `NIORT_MAIL_DOMAIN=etud.uco.fr`. Fournir `NIORT_SMTP_HOST`, `NIORT_SMTP_USER` avec l’adresse expéditrice et `NIORT_SMTP_PASSWORD` via l’environnement sécurisé du service. Démarrer `& $python niort/server.py` comme service supervisé. Il écoute sur 127.0.0.1:8120. Ne permettre aucun accès direct à ce port.
 6. Installer Caddy sur la même machine et adapter [le modèle](Caddyfile.example). Le proxy reçoit directement le trafic Internet, remplace l’en-tête IP du client et relaie toutes les routes vers Waitress. Aucun serveur de fichiers, CDN ou cache devant le portail. Exposer uniquement 80 et 443 pour le Web. Configurer DNS et pare-feu, vérifier le certificat, les en-têtes et l’absence de journaux de requêtes, de cookies, de corps ou de données personnelles, y compris dans les outils de supervision. Une autre topologie réseau nécessite de revoir la source IP de confiance.
 
 ## 5. Mettre à jour sans publier
@@ -110,7 +114,7 @@ Pour renouveler la clé, arrêter le service, révoquer toutes les sessions, sau
 
 ## 6. Bascule après validation expresse et retour arrière
 
-- Vérifier le portail HTTPS avec des comptes de recette, les deux niveaux de droits, une session expirée, un téléchargement direct et le relais mail le cas échéant. Retirer les comptes fictifs avant ouverture. Confirmer l’accord sur le mode choisi et obtenir l’autorisation de publier.
+- Vérifier le portail HTTPS avec des comptes de recette, les deux niveaux de droits, une session expirée, un téléchargement direct et la réception du code par une boîte universitaire autorisée. Retirer les comptes fictifs avant ouverture. Obtenir l’autorisation de publier.
 - Dans `config.toml`, renseigner `extra.niort_url` avec la même origine HTTPS **avec** barre finale. Refaire le build, le contrôle des liens et la vérification des deux boutons. Le workflow de publication ne s’exécute que sur main. Ne jamais lancer un ancien workflow sur une révision historique.
 - Après accord, intégrer la branche propre à main et vérifier le déploiement gh-pages. Les contrôles de la CI précèdent la publication. Le dossier statique, les archives, les scripts et les fichiers générés sont inspectés. Les empreintes de `legacy.sha256` concernent les anciens documents publics uniquement. Les contrôles automatisés ne reconnaissent pas tous les fichiers renommés et modifiés. Revoir tout ajout au dépôt avant envoi.
 - Refaire l’inventaire après mise à jour des références Git. Donner un nouveau nom CSV à chaque passage. Le contrôle doit retrouver au moins les 135 URL et uniquement des statuts 404 ou 410. Vérifier aussi les pages Teaching, Code & Data, le guide, les liens Git bruts et les caches. Les anciennes URLs Git avec SHA, tags ou branches peuvent toujours fonctionner.

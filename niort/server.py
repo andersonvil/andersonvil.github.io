@@ -26,19 +26,24 @@ OUTBOX = ThreadPoolExecutor(max_workers=2)
 
 
 def mailer():
-    host, user, password, domain = (os.environ['NIORT_'+k] for k in
+    host, user, password, domain = (os.environ.get('NIORT_'+k, '') for k in
                                     ('SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_DOMAIN'))
-    if not re.fullmatch(r'[A-Za-z0-9.-]+\.[A-Za-z]{2,}', domain):
-        raise ValueError('University domain required')
+    if domain != 'etud.uco.fr' or not all(v.strip() for v in (host, user, password)):
+        raise ValueError('University domain and SMTP configuration required')
 
     def send(code, pin):
         msg = EmailMessage()
         msg['From'], msg['To'], msg['Subject'] = user, code+'@'+domain, 'UCO Niort · Student Access'
-        msg.set_content(f'Your verification code is {pin}. It expires in five minutes.')
+        msg.set_content(f'Your UCO Niort verification code is {pin}.\n\n'
+                        'Enter it in the browser where you requested access. It expires in five minutes. '
+                        'Never share this code. If you did not request it, ignore this message.')
         with smtplib.SMTP_SSL(host, 465, timeout=10, context=ssl.create_default_context()) as smtp:
             smtp.login(user, password)
             smtp.send_message(msg)
-    return send
+    # Keep network activity outside the request and do not log message contents.
+    def enqueue(code, pin):
+        OUTBOX.submit(send, code, pin)
+    return enqueue
 
 
 def permitted(db, source, now):
@@ -56,7 +61,9 @@ def set_cookie(response, name, token, age):
                         samesite='Lax', path='/')
 
 
-def app_for(path, key, origin, *, send=None, preview=False, clock=time.time):
+def app_for(path, key, origin, *, send, preview=False, clock=time.time):
+    if not callable(send):
+        raise ValueError('Email verification is required')
     app = Flask(__name__, static_folder=None)
     app.config.update(MAX_CONTENT_LENGTH=512, MAX_FORM_MEMORY_SIZE=512)
     host = urlsplit(origin).netloc
@@ -97,7 +104,7 @@ def app_for(path, key, origin, *, send=None, preview=False, clock=time.time):
         return render_template('portal.html', teaching=teaching, year=YEAR, preview=preview, **kwargs)
 
     def session_hash():
-        return digest(key, 'session', request.cookies.get(COOKIE, ''))
+        return digest(key, 'email-session', request.cookies.get(COOKIE, ''))
 
     def current(db):
         now = int(clock())
@@ -124,45 +131,48 @@ def app_for(path, key, origin, *, send=None, preview=False, clock=time.time):
         ip = request.headers.get('X-Niort-Client') if not preview else request.remote_addr
         source = digest(key, 'ip', str(ipaddress.ip_address(ip)))
         code = request.form.get('student', '')
-        sid = None
         verify = request.path == '/verify'
+        pending = digest(key, 'challenge', request.cookies.get(PENDING, ''))
         with transaction(path) as db:
             if not permitted(db, source, now) or now >= END:
                 return page(error=FAIL), 429, {'Retry-After': '60'}
             db.execute('DELETE FROM challenges WHERE expires<=?', (now,))
-            if verify:
-                pending = digest(key, 'challenge', request.cookies.get(PENDING, ''))
-                row = db.execute('SELECT * FROM challenges WHERE token=?', (pending,)).fetchone()
-                proof = digest(key, pending, request.form.get('pin',''))
-                if send and row and hmac.compare_digest(row['proof'], proof):
-                    sid = row['student']
-                elif row and row['tries'] < 3:
-                    db.execute('UPDATE challenges SET tries=tries+1 WHERE token=?', (pending,))
-                    return page(verify=True, error=FAIL), 401
+            if not verify:
+                # Restarting in this browser invalidates its previous challenge.
                 db.execute('DELETE FROM challenges WHERE token=?', (pending,))
-            else:
                 valid = bool(re.fullmatch('[0-9]{6}', code)) and len(request.form.getlist('student')) == 1
                 candidate = student_key(key, code) if valid else digest(key, 'invalid', '')
                 row = db.execute('SELECT student FROM roster WHERE student=?', (candidate,)).fetchone()
-                if row:
-                    sid = row['student']
-                if send:
-                    raw = secrets.token_urlsafe(32)
-                    pending = digest(key, 'challenge', raw)
-                    pin = f'{secrets.randbelow(10**8):08d}'
-                    proof = digest(key, pending, pin)
-                    db.execute('INSERT INTO challenges VALUES (?,?,?,?,0)', (pending, sid, proof, now+300))
-                    if sid:
-                        OUTBOX.submit(send, code, pin)
-                    resp = make_response(page(verify=True))
-                    set_cookie(resp, PENDING, raw, 300)
-                    return resp
-            if not sid:
-                return page(error=FAIL, verify=bool(send)), 401
+                sid = row['student'] if row else None
+                raw = secrets.token_urlsafe(32)
+                pending = digest(key, 'challenge', raw)
+                pin = f'{secrets.randbelow(10**8):08d}'
+                proof = digest(key, pending, pin)
+                db.execute('INSERT INTO challenges VALUES (?,?,?,?,0)', (pending, sid, proof, now+300))
+                if sid:
+                    send(code, pin)
+                resp = make_response(page(verify=True))
+                set_cookie(resp, PENDING, raw, 300)
+                return resp
+
+            row = db.execute('SELECT * FROM challenges WHERE token=?', (pending,)).fetchone()
+            pins = request.form.getlist('pin')
+            valid = len(pins) == 1 and re.fullmatch('[0-9]{8}', pins[0])
+            proof = digest(key, pending, pins[0] if valid else '')
+            if not row or not hmac.compare_digest(row['proof'], proof) or not row['student']:
+                if row and row['tries'] < 3:
+                    db.execute('UPDATE challenges SET tries=tries+1 WHERE token=?', (pending,))
+                    return page(verify=True, error=FAIL), 401
+                db.execute('DELETE FROM challenges WHERE token=?', (pending,))
+                resp = make_response(page(error=FAIL), 401)
+                set_cookie(resp, PENDING, '', 0)
+                return resp
+            sid = row['student']
+            db.execute('DELETE FROM challenges WHERE token=?', (pending,))
             token = secrets.token_urlsafe(32)
             db.execute('DELETE FROM sessions WHERE token=?', (session_hash(),))
             db.execute('INSERT INTO sessions VALUES (?,?,?,?)',
-                       (digest(key, 'session', token), sid, now, now))
+                       (digest(key, 'email-session', token), sid, now, now))
         resp = redirect('/courses', 303)
         set_cookie(resp, COOKIE, token, min(MAX_AGE, END-now))
         set_cookie(resp, PENDING, '', 0)
@@ -225,12 +235,11 @@ def app_for(path, key, origin, *, send=None, preview=False, clock=time.time):
 if __name__ == '__main__':
     os.umask(0o077)
     origin = os.environ['NIORT_ORIGIN']
-    mode = os.environ['NIORT_MODE']
-    if not re.fullmatch(r'https://[a-z0-9.-]+', origin) or mode not in ('email', 'id-approved'):
-        raise SystemExit('Configure HTTPS and an approved access mode.')
+    if not re.fullmatch(r'https://[a-z0-9.-]+', origin) or os.environ.get('NIORT_MODE','email') != 'email':
+        raise SystemExit('HTTPS and email verification are required.')
     path, key = config()
     if not path.is_file():
         raise SystemExit('Initialize private storage first.')
-    app = app_for(path, key, origin, send=mailer() if mode == 'email' else None)
+    app = app_for(path, key, origin, send=mailer())
     serve(app, host='127.0.0.1', port=8120, max_request_body_size=512,
           max_request_header_size=8192, expose_tracebacks=False)
