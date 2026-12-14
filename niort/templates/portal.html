@@ -24,8 +24,6 @@ main{padding:clamp(2rem,7vw,5rem) 0}
 section{padding:clamp(1.2rem,4vw,2.4rem);background:var(--surface);border:1px solid var(--line);border-radius:1rem;margin-bottom:1.4rem;overflow-wrap:anywhere}
 .login{max-width:31rem;margin:3vh auto;box-shadow:0 14px 38px #0718270f}
 .eyebrow{font-size:.78rem;color:var(--teal);font-weight:750;letter-spacing:.11em;text-transform:uppercase;margin:0}
-.inbox{margin:1rem 0;padding:.85rem 1rem;background:var(--paper);border-left:3px solid var(--teal)}
-.inbox code{display:block;font-size:1.45rem;letter-spacing:.14em;user-select:all}
 label{font-weight:700;display:block}
 small{display:block;color:var(--muted);font-size:.92rem}
 button,input{font:inherit;min-height:44px}
@@ -53,20 +51,17 @@ aside{text-align:center;font-size:.86rem}
 <h1>Student Access</h1>
 {% if error %}<p role="alert">{{ error }}</p>{% endif %}
 {% if verify %}
-{% if preview and g.demo_pin %}
-<div class="inbox"><small>Preview inbox · No email sent</small><code>{{ g.demo_pin }}</code></div>
-{% endif %}
 <form action="/verify" method="post">
 <label for="pin">Verification code</label>
-<small id="hint">{% if preview %}Enter the eight-digit code from the preview inbox. If you need another code, select “Start again”.{% else %}If you’re enrolled, check your university email for an eight-digit code.{% endif %} The code expires in five minutes.</small>
+<small id="hint">If you’re enrolled, check your university email for an eight-digit code. The code expires in five minutes.</small>
 <input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" aria-describedby="hint" required autofocus>
 <button>Verify and continue</button></form><p><a href="/">Start again</a></p>
 {% else %}
 <form action="/login" method="post" autocomplete="off" novalidate>
 <label for="student">Student ID</label>
-<small id="hint">Enter your six-digit student ID</small>
+<small id="hint">Enter your six-digit student ID — the digits before @ in your university email address.</small>
 <input id="student" name="student" type="password" inputmode="numeric" pattern="[0-9]{6}" aria-describedby="hint" autocomplete="off" required>
-<small>{% if preview %}You’ll use a simulated email code in the next step.{% else %}You’ll need access to your university email to continue.{% endif %}</small>
+{% if email %}<small>You’ll need access to your university email to continue.</small>{% endif %}
 <button>Access course materials</button>
 </form>
 {% endif %}

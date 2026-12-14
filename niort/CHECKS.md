@@ -7,8 +7,8 @@
 | Vérification | Résultat observé |
 | --- | --- |
 | Liste privée | Concordance intégrale du Markdown et des trois feuilles Excel. Deux imports temporaires identiques. 16 en micro, 9 dans les deux cours, 7 en micro seule. Aucun identifiant réel dans les tests. |
-| Serveur | 13 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux. |
-| Courriel obligatoire | Relais SMTP simulé, adresse universitaire reconstruite, aucun envoi pour un matricule inconnu, refus sans configuration, liaison au navigateur, révocation, expiration, limite de quatre échecs et non-réutilisation. |
+| Serveur | 15 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux. |
+| Matricule seul | Accès direct avec les six chiffres, aucun service SMTP initialisé, aucun code temporaire créé et route de vérification absente. Les 16 comptes fictifs ont pu se connecter depuis la même adresse IP avec leurs droits respectifs. Le mode courriel facultatif reste testé par simulation. |
 | Ressources | Deux synchronisations locales, 26 entrées Microeconomics III et 54 Econometrics. GET, HEAD et Range, contenu binaire comparé, contrôle des ZIP. Rejet d’un manifeste à classification interdite. |
 | Types servis | 18 PDF, 16 DTA, 10 HTML, 10 Python, 8 notebooks, 7 ZIP, 5 R, 4 Stata DO et 2 guides texte. Les exécutables et notebooks restent des téléchargements. Aucun programme pédagogique n’est exécuté sur le serveur. |
 | Chrome | 390 et 1 440 px, authentification au clavier, droits, liens directs, affichage et téléchargement de démonstration, sortie, retour à Teaching. Tests locaux des deux catalogues réels et des 10 HTML en mémoire, 120 questions parcourues par largeur, aucun débordement horizontal ou erreur de script. |
@@ -18,7 +18,7 @@
 | Publications accidentelles | Échec attendu du contrôle sur un PDF renommé, une liste fictive imbriquée dans un ZIP, un export, une source map, une base SQLite et un ancien lien dans du JS. Aucune correspondance de matricule réel parmi les suites isolées de six chiffres dans les textes du build examiné. |
 | Données de session | Contrôle du cookie HttpOnly, SameSite et Secure et de la réponse private/no-store. Aucun stockage Web dans le portail. Les scripts du serveur ne consignent pas les formulaires. Le proxy et les journaux d’hébergement restent à vérifier en situation réelle. |
 
-Les tests d’ouverture vérifient le transport et la disposition HTTP des documents. Ils ne valident pas le rendu dans chaque logiciel spécialisé. La vérification visuelle et interactive porte sur le navigateur. Les tests de courriel emploient un destinataire simulé. Le certificat, Caddy, l’hébergement, la délivrabilité et une recette avec le réseau de l’établissement restent à valider.
+Les tests d’ouverture vérifient le transport et la disposition HTTP des documents. Ils ne valident pas le rendu dans chaque logiciel spécialisé. La vérification visuelle et interactive porte sur le navigateur. Le certificat, Caddy, l’hébergement et une recette avec le réseau de l’établissement restent à valider.
 
 ## Inventaire de migration
 

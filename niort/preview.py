@@ -5,7 +5,7 @@ from threading import Thread
 import secrets
 import sys
 
-from flask import Flask, abort, g, redirect, request, send_from_directory
+from flask import Flask, abort, redirect, request, send_from_directory
 from waitress import serve
 from server import app_for
 from store import SITE, initialize, replace_roster, student_key, transaction
@@ -30,10 +30,7 @@ def demo(path):
                     '<h1>'+title+'</h1><p>Sample material for the local preview.</p>').encode()
             db.execute('INSERT INTO files VALUES (?,?,?,?,?,?,?)',
                        (str(i), course, part, 'Course supports', title, 'example.html', body))
-    # Request-local simulated delivery, available only in the synthetic demo.
-    def inbox(code, pin):
-        g.demo_pin = pin
-    return app_for(path, key, ORIGIN, preview=True, send=inbox)
+    return app_for(path, key, ORIGIN, preview=True)
 
 
 def public():

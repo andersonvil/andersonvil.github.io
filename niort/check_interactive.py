@@ -1,6 +1,5 @@
 """Pass authorized pages in memory to an offline browser. No real student data."""
 import json
-import re
 from pathlib import Path
 import subprocess
 import sys
@@ -16,8 +15,6 @@ def main():
         client = demo(dbpath).test_client()
         sync(dbpath, private(sys.argv[1]))
         r = client.post('/login', base_url=ORIGIN, headers={'Origin':ORIGIN}, data={'student':'000001'})
-        pin = re.search(r'<code>([0-9]{8})</code>', r.get_data(as_text=True)).group(1)
-        r = client.post('/verify', base_url=ORIGIN, headers={'Origin':ORIGIN}, data={'pin':pin})
         assert r.status_code == 303
         with transaction(dbpath) as db:
             ids = [row[0] for row in db.execute("SELECT id FROM files WHERE name LIKE '%.html'")]
