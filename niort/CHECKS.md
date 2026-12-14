@@ -1,6 +1,8 @@
 # Bilan Niort du 14 décembre 2026
 
-**Situation publique inchangée.** L’origine GitHub Pages et les branches distantes n’ont reçu aucune modification. Le contrôle des anciens liens a été effectué avant toute migration. La preuve de retrait devra être obtenue après autorisation et déploiement.
+**Contrôles préalables à la publication GitHub Pages.** Les statuts des anciens liens et des références Git ci-dessous ont été relevés avant migration. Le contrôle de retrait est à consigner séparément après la publication.
+
+Sur PythonAnywhere Europe, le contrôle du paquet signé a validé 16 inscriptions et 104 ressources. Sur le même domaine HTTPS, une base indépendante contenant uniquement des données fictives a permis de vérifier les deux profils, le refus des accès croisés et la déconnexion. Après activation de la base signée, les matricules fictifs ont été refusés. Les demandes anonymes d’ouverture et de téléchargement ont reçu une réponse 401 pour un document de chaque cours. Les chemins de la clé, du paquet et de la base ont répondu 404. Le build avec le lien définitif a passé les contrôles sur 55 pages HTML, 1 758 liens et 52 entrées de sitemap.
 
 ## Recette locale
 

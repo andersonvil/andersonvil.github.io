@@ -1,6 +1,6 @@
 # UCO Niort · Accès étudiant 2026–2027
 
-**État du 14 décembre 2026** — Branche locale `codex/niort-private-2026`. Le site en ligne sert toujours les anciens documents. Aucune bascule, suppression distante, dépense ou création de compte n’a eu lieu. Le paramètre `extra.niort_url` est vide. En l’absence d’URL validée, les deux pages Zola indiquent en anglais que l’accès est fermé.
+**Portail du 14 décembre 2026** — [Student Access](https://avil.eu.pythonanywhere.com/) fonctionne sur PythonAnywhere Europe en HTTPS. Les deux cours renvoient à cette adresse via `extra.niort_url`. Si ce paramètre est vide, leurs pages indiquent que l’accès est fermé. Pour ce déploiement, suivre [la procédure PythonAnywhere](PYTHONANYWHERE.md) et renouveler le site gratuit chaque mois dans **Web**. La première échéance affichée est le 14 janvier 2027.
 
 ## 1. Essayer sous Windows
 

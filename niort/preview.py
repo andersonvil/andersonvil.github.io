@@ -4,6 +4,7 @@ from tempfile import TemporaryDirectory
 from threading import Thread
 import secrets
 import sys
+import tomllib
 
 from flask import Flask, abort, redirect, request, send_from_directory
 from waitress import serve
@@ -40,6 +41,7 @@ def demo(path):
 
 def public():
     app = Flask(__name__, static_folder=None)
+    portal = tomllib.loads((SITE/'config.toml').read_text('utf8'))['extra']['niort_url']
 
     @app.get('/')
     @app.get('/<path:name>')
@@ -50,6 +52,9 @@ def public():
             name += 'index.html'
         if name == 'teaching/index.html':
             html = (BUILD/name).read_text('utf8')
+            if portal:
+                for url in (portal, portal.replace('/', '&#x2F;')):
+                    html = html.replace('href="'+url+'"', 'href="'+ORIGIN+'/"')
             for slug in ['econometrics-niort', 'microeconomics-iii-niort']:
                 html = html.replace('href="&#x2F;teaching&#x2F;'+slug+'&#x2F;"', 'href="'+ORIGIN+'/"')
             return html

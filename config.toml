@@ -18,7 +18,7 @@ smart_punctuation = true
 
 [extra]
 # Dedicated HTTPS origin. Empty keeps both public course pages closed.
-niort_url = ""
+niort_url = "https://avil.eu.pythonanywhere.com/"
 site_mode = "production"
 cv_url = "/files/cv/anderson-vil-cv-provisional.pdf"
 

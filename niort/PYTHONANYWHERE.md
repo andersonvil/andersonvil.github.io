@@ -1,6 +1,6 @@
 # Portail privé sur PythonAnywhere Europe
 
-**La bascule GitHub Pages attend la validation du portail HTTPS.** Aucune ressource Niort, clé ou base privée ne doit être envoyée à GitHub.
+**Portail actif** — [Accès étudiant](https://avil.eu.pythonanywhere.com/). L’application utilise Python 3.13 et un environnement virtuel nommé `niort`. Pour maintenir l’offre gratuite, utiliser **Run until 1 month from today** dans [Web](https://eu.pythonanywhere.com/user/avil/webapps/) avant la date limite affichée. Aucune ressource Niort, clé ou base privée ne doit être envoyée à GitHub.
 
 ## Paquet préparé sur Windows
 
