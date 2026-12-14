@@ -43,7 +43,7 @@ const pages = JSON.parse(require('node:fs').readFileSync(0,'utf8'));
       console.log({width,quizzes,questions,overflow,files,errors:errors.length});
       if(errors.length) console.log([...new Set(errors)].slice(0,3));
       assert.equal(quizzes,2);
-      assert.equal(files,80);
+      assert.equal(files,104);
       assert.equal(errors.length,0);
       assert.equal(overflow,0);
       await context.close();

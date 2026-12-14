@@ -28,4 +28,5 @@ __pycache__/
 niort/*.json
 niort/*.csv
 niort/exports/
+niort-portal*.zip
 static/files/teaching/niort/

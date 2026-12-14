@@ -57,7 +57,7 @@ node scripts/verify-mock-exams.js http://127.0.0.1:8118
 
 Le dernier contrôle transmet en mémoire les réponses authentifiées au navigateur avec leurs politiques CSP. Les requêtes externes sont bloquées. Il vérifie les catalogues, le chargement des simulateurs et les deux QCM.
 
-Le manifeste privé `plan.json` et les guides `metrics.txt`, `micro.txt` sont déjà prêts dans le dossier privé. Pour les recréer sur un autre poste, placer le dossier vide à côté de `Niort`, récupérer localement le commit source `c05d5e2` et lancer une seule fois `& $python niort/migrate.py $private`. Cette commande refuse d’écraser les fichiers existants. Conserver une sauvegarde privée indépendante de Git en prévision d’une éventuelle purge ultérieure.
+Le manifeste privé `plan.json` et les guides `metrics.txt`, `micro.txt` sont à jour dans le dossier privé. En conserver une sauvegarde séparée. Le script historique `migrate.py` reconstruit uniquement le catalogue initial du commit `c05d5e2`. Il ne remplace pas le manifeste actualisé.
 
 ## 3. Accès par matricule seul
 
@@ -72,6 +72,10 @@ Le serveur vérifie les droits à chaque liste, page, ouverture et téléchargem
 Le mode matricule autorise cinq échecs par adresse IP sur une minute. Les connexions réussies libèrent leur place dans ce quota pour les autres étudiants du même réseau. Les plafonds globaux incluent toutes les tentatives, avec 60 soumissions sur dix minutes et 360 sur 24 heures. En mode courriel, chaque soumission compte également dans la limite par IP. Les empreintes HMAC des sources sont purgées à la tentative suivante après 24 h. Une attaque peut épuiser le quota.
 
 ## 4. Préparer l’hébergement et la base privée
+
+**Choix retenu pour Niort** — suivre le [guide PythonAnywhere Europe](PYTHONANYWHERE.md) pour le service WSGI à un seul processus. Le portail doit fonctionner avant le changement des liens publics. Les instructions ci-dessous concernent uniquement l’autre configuration possible, sur serveur dédié avec Caddy.
+
+### Hébergement sur serveur dédié
 
 Le site Zola conserve GitHub Pages. Le service Python Flask et Waitress fonctionne sur un hôte distinct, avec un [reverse proxy Caddy](https://caddyserver.com/docs/caddyfile/directives/reverse_proxy) et un volume SQLite persistant privé. Les fichiers, leur manifeste actif, les droits et les sessions sont stockés sur cette unique machine. Aucun bucket ni partage de fichiers public. Modèle adapté à la taille actuelle des cours, sans réplication ni haute disponibilité. Le service lit un document entier en mémoire avant de servir une plage.
 
@@ -88,7 +92,7 @@ $env:NIORT_KEY = & $python -c "import secrets; print(secrets.token_hex(32))"
 & $python niort/admin.py sync "$private\plan.json"
 ```
 
-4. Avant la synchronisation, contrôler les 80 entrées et les membres d’archives dans le plan. L’import des droits est transactionnel, la synchronisation des ressources aussi. Pour une première installation, ne démarrer le service qu’après les deux confirmations. Un import remplace l’ensemble des droits à partir de la référence et révoque immédiatement les comptes modifiés ou retirés. Réimporter la même liste conserve les sessions inchangées.
+4. Avant la synchronisation, contrôler les 104 entrées et les membres d’archives dans le plan. L’import des droits et la synchronisation sont transactionnels. Ne démarrer le service qu’après les deux confirmations. Un import remplace l’ensemble des droits à partir de la référence et révoque immédiatement les comptes modifiés ou retirés. Réimporter la même liste conserve les sessions inchangées.
 5. Configurer `NIORT_ORIGIN` avec l’origine HTTPS exacte **sans** barre finale. Fixer `NIORT_MODE=id` et laisser les paramètres SMTP vides. Démarrer `& $python niort/server.py` comme service supervisé. Il écoute sur 127.0.0.1:8120. Ne permettre aucun accès direct à ce port.
 6. Installer Caddy sur la même machine et adapter [le modèle](Caddyfile.example). Le proxy reçoit directement le trafic Internet, remplace l’en-tête IP du client et relaie toutes les routes vers Waitress. Aucun serveur de fichiers, CDN ou cache devant le portail. Exposer uniquement 80 et 443 pour le Web. Configurer DNS et pare-feu, vérifier le certificat, les en-têtes et l’absence de journaux de requêtes, de cookies, de corps ou de données personnelles, y compris dans les outils de supervision. Une autre topologie réseau nécessite de revoir la source IP de confiance.
 
@@ -116,7 +120,7 @@ Pour renouveler la clé, arrêter le service, révoquer toutes les sessions, sau
 
 - Vérifier sur le portail HTTPS l’accès direct après saisie du matricule, les deux niveaux de droits, une session expirée et les téléchargements directs. Retirer les comptes fictifs avant ouverture. Obtenir l’autorisation de publier.
 - Dans `config.toml`, renseigner `extra.niort_url` avec la même origine HTTPS **avec** barre finale. Refaire le build, le contrôle des liens et la vérification des deux boutons. Le workflow de publication ne s’exécute que sur main. Ne jamais lancer un ancien workflow sur une révision historique.
-- Après accord, intégrer la branche propre à main et vérifier le déploiement gh-pages. Les contrôles de la CI précèdent la publication. Le dossier statique, les archives, les scripts et les fichiers générés sont inspectés. Les empreintes de `legacy.sha256` concernent les anciens documents publics uniquement. Les contrôles automatisés ne reconnaissent pas tous les fichiers renommés et modifiés. Revoir tout ajout au dépôt avant envoi.
+- Après validation du portail, intégrer la branche propre à main et vérifier le déploiement gh-pages. Les contrôles de la CI précèdent la publication. Le dossier statique, les archives, les scripts et les fichiers générés sont inspectés. Les empreintes de `legacy.sha256` servent à détecter les anciens documents et les ressources privées renommées. Elles ne concernent aucun matricule. Revoir tout ajout au dépôt avant envoi.
 - Refaire l’inventaire après mise à jour des références Git. Donner un nouveau nom CSV à chaque passage. Le contrôle doit retrouver au moins les 135 URL et uniquement des statuts 404 ou 410. Vérifier aussi les pages Teaching, Code & Data, le guide, les liens Git bruts et les caches. Les anciennes URLs Git avec SHA, tags ou branches peuvent toujours fonctionner.
 
 ```powershell

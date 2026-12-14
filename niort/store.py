@@ -6,6 +6,7 @@ import hmac
 import os
 import re
 import sqlite3
+import threading
 
 SITE = Path(__file__).resolve().parents[1]
 COURSES = {'metrics': 'Econometrics', 'micro': 'Microeconomics III'}
@@ -54,8 +55,28 @@ def student_key(key, code):
     return digest(key, YEAR, code)
 
 
+class WorkerSnapshot:
+    """Keep the one-worker WSGI service off the shared filesystem after startup."""
+    def __init__(self, path):
+        self.lock = threading.Lock()
+        self.db = sqlite3.connect(':memory:', check_same_thread=False)
+        uri = path.resolve().as_uri()+'?mode=ro&immutable=1'
+        with closing(sqlite3.connect(uri, uri=True)) as source:
+            source.backup(self.db)
+        self.db.row_factory = sqlite3.Row
+        self.db.execute('PRAGMA foreign_keys=ON')
+        with self.db:
+            revoke(self.db)
+            self.db.execute('DELETE FROM attempts')
+
+
 @contextmanager
 def transaction(path):
+    if isinstance(path, WorkerSnapshot):
+        with path.lock, path.db:
+            path.db.execute('BEGIN IMMEDIATE')
+            yield path.db
+        return
     with closing(sqlite3.connect(path, timeout=5)) as db:
         db.row_factory = sqlite3.Row
         db.execute('PRAGMA foreign_keys=ON')

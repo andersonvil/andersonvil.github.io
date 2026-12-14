@@ -7,10 +7,11 @@
 | Vérification | Résultat observé |
 | --- | --- |
 | Liste privée | Concordance intégrale du Markdown et des trois feuilles Excel. Deux imports temporaires identiques. 16 en micro, 9 dans les deux cours, 7 en micro seule. Aucun identifiant réel dans les tests. |
-| Serveur | 15 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux. |
+| Serveur | 16 tests réussis, contrôle privé compris. Format, doublons, divergence entre références, expiration, retrait, révocation, déconnexion, droits croisés, CSRF, quotas par source et globaux. |
+| PythonAnywhere Europe | Chargement local du service WSGI, contrôle de la signature et refus d’une mauvaise clé. Refus du HTTP et des téléchargements inter-cours. Les 104 ressources ont été vérifiées avec les deux profils fictifs. L’instance distante reste à configurer. |
 | Matricule seul | Accès direct avec les six chiffres, aucun service SMTP initialisé, aucun code temporaire créé et route de vérification absente. Les 16 comptes fictifs ont pu se connecter depuis la même adresse IP avec leurs droits respectifs. Le mode courriel facultatif reste testé par simulation. |
-| Ressources | Deux synchronisations locales, 26 entrées Microeconomics III et 54 Econometrics. GET, HEAD et Range, contenu binaire comparé, contrôle des ZIP. Rejet d’un manifeste à classification interdite. |
-| Types servis | 18 PDF, 16 DTA, 10 HTML, 10 Python, 8 notebooks, 7 ZIP, 5 R, 4 Stata DO et 2 guides texte. Les exécutables et notebooks restent des téléchargements. Aucun programme pédagogique n’est exécuté sur le serveur. |
+| Ressources | Deux synchronisations locales, 34 entrées Microeconomics III et 70 Econometrics. GET, HEAD et Range, contenu binaire comparé, contrôle des ZIP. Rejet d’un manifeste à classification interdite. |
+| Types servis | 37 PDF, 16 DTA, 10 HTML, 10 Python, 8 notebooks, 12 ZIP, 5 R, 4 Stata DO et 2 guides texte. Les exécutables et notebooks restent des téléchargements. Aucun programme pédagogique n’est exécuté sur le serveur. |
 | Chrome | 390 et 1 440 px, authentification au clavier, droits, liens directs, affichage et téléchargement de démonstration, sortie, retour à Teaching. Tests locaux des deux catalogues réels et des 10 HTML en mémoire, 120 questions parcourues par largeur, aucun débordement horizontal ou erreur de script. |
 | Zola | 55 pages HTML, 1 762 liens internes et 52 entrées de sitemap. Aucun ancien chemin de document. Les deux pages publiques de cours ne livrent plus les fichiers. |
 | Autres cours | Cinq pages identiques après normalisation des espaces de mise en page. 136 fichiers pédagogiques publics identiques aux originaux du site. Contrôle Chrome de six routes et onze téléchargements d’examens blancs publics. |
@@ -18,11 +19,11 @@
 | Publications accidentelles | Échec attendu du contrôle sur un PDF renommé, une liste fictive imbriquée dans un ZIP, un export, une source map, une base SQLite et un ancien lien dans du JS. Aucune correspondance de matricule réel parmi les suites isolées de six chiffres dans les textes du build examiné. |
 | Données de session | Contrôle du cookie HttpOnly, SameSite et Secure et de la réponse private/no-store. Aucun stockage Web dans le portail. Les scripts du serveur ne consignent pas les formulaires. Le proxy et les journaux d’hébergement restent à vérifier en situation réelle. |
 
-Les tests d’ouverture vérifient le transport et la disposition HTTP des documents. Ils ne valident pas le rendu dans chaque logiciel spécialisé. La vérification visuelle et interactive porte sur le navigateur. Le certificat, Caddy, l’hébergement et une recette avec le réseau de l’établissement restent à valider.
+Les 19 PDF ajoutés couvrent 436 pages. Les pages ont été rendues localement et les titres contrôlés. Les cinq nouvelles archives reprennent les supports, séries et corrigés de la partie IV et des séances 6 à 9. Les tests d’ouverture vérifient le transport et la disposition HTTP des documents. Ils ne valident pas le rendu dans chaque logiciel spécialisé. L’hébergement HTTPS et une recette avec le réseau de l’établissement restent à valider.
 
 ## Inventaire de migration
 
-Le CSV privé `Niort-private/before.csv` contient les 135 chemins, les URL absolues, les statuts et la présence par référence. Il couvre le répertoire `files/teaching/niort/`, les fichiers hors catalogue et les archives. Les 80 entrées affichées couvrent les documents destinés aux étudiants et incluent les deux guides. Les membres auxiliaires admis restent dans les archives. Les anciennes copies de travail, doublons et fichiers non explicitement inscrits au plan n’ont aucune route de diffusion.
+Le CSV privé `Niort-private/before.csv` contient les 135 chemins, les URL absolues, les statuts et la présence par référence. Il couvre le répertoire `files/teaching/niort/`, les fichiers hors catalogue et les archives. Les 104 entrées privées comprennent les deux guides. Les membres auxiliaires admis restent dans les archives. Les anciennes copies de travail, doublons et fichiers non explicitement inscrits au plan n’ont aucune route de diffusion.
 
 | Référence distante observée | Fichiers actuels concernés |
 | --- | --- |

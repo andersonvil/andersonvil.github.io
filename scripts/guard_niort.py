@@ -60,8 +60,12 @@ def tracked():
     for name in names:
         if not name or not (ROOT/name).is_file() or name == 'niort/.env.example':
             continue
-        if PRIVATE.search(name.removeprefix('niort/')) or re.fullmatch(r'niort/.*\.(json|csv)',name):
+        if (PRIVATE.search(name.removeprefix('niort/')) or re.fullmatch(r'niort/.*\.(json|csv)',name)
+                or re.fullmatch(r'niort-portal.*\.zip', Path(name).name, re.I)):
             raise ValueError(ERROR)
+        if Path(name).suffix.lower() in {'.pdf','.zip'}:
+            if hashlib.sha256((ROOT/name).read_bytes()).hexdigest() in DENY:
+                raise ValueError(ERROR)
         if not name.startswith('static/') and Path(name).suffix.lower() not in {
                 '.png','.jpg','.webp','.avif','.pdf','.mp3','.m4a','.docx','.odt'}:
             data = (ROOT/name).read_bytes()

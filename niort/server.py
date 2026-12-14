@@ -14,7 +14,6 @@ import ssl
 import time
 
 from flask import Flask, abort, make_response, redirect, render_template, request, send_file
-from waitress import serve
 
 from store import COURSES, END, YEAR, config, digest, student_key, transaction
 
@@ -262,6 +261,7 @@ def production_app(path, key, origin):
 
 
 if __name__ == '__main__':
+    from waitress import serve
     os.umask(0o077)
     origin = os.environ['NIORT_ORIGIN']
     if not re.fullmatch(r'https://[a-z0-9.-]+', origin):

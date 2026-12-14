@@ -25,6 +25,11 @@ def demo(path):
             ('micro','Part III — Risk and information','Risk and insurance'),
             ('metrics','Session 1 — Covariance, correlation and regression','Correlation'),
             ('metrics','Session 2 — Sampling, probability and inference','Sampling'),
+            ('micro','Part IV — Markets and asymmetric information','Asymmetric information'),
+            ('metrics','Session 6 — Multiple regression, estimation and interpretation','Multiple regression'),
+            ('metrics','Session 7 — Statistical properties of OLS in multiple regression','Ordinary least squares'),
+            ('metrics','Session 8 — Inference, t-tests and confidence intervals','Confidence intervals'),
+            ('metrics','Session 9 — Joint hypothesis tests and large samples','Joint tests'),
         ]):
             body = ('<!doctype html><meta name="viewport" content="width=device-width">'
                     '<h1>'+title+'</h1><p>Sample material for the local preview.</p>').encode()

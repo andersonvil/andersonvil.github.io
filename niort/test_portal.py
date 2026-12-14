@@ -11,6 +11,7 @@ from pathlib import Path
 from unittest.mock import patch
 
 from admin import cross_check, read_roster
+from eu_host import application_for, load, signature
 from preview import demo
 from resources import sync
 from server import END, app_for, mailer, permitted, production_app
@@ -154,6 +155,33 @@ class Portal(unittest.TestCase):
             self.login(f'{i:06}')
             self.assertEqual(self.get('/open/3').status_code,200 if i<=9 else 404)
 
+    def test_eu_worker(self):
+        home = self.path.parent/'sample'
+        folder = home/'niort-portal'
+        folder.mkdir(parents=True)
+        db = folder/'portal.sqlite3'
+        db.write_bytes(self.path.read_bytes())
+        (folder/'portal.mac').write_bytes(signature(self.key, db))
+        (home/'niort.key').write_bytes(self.key)
+        origin = 'https://sample.eu.pythonanywhere.com'
+        app = load(home)
+        client = app.test_client()
+        self.assertEqual(client.get('/',base_url=origin.replace('https:', 'http:')).status_code,403)
+        self.assertEqual(client.get('/',base_url=origin).status_code,200)
+        def login(headers):
+            return client.post('/login',base_url=origin,headers={'Origin':origin,**headers},
+                               data={'student':'000002'})
+        self.assertEqual(login({'X-Niort-Client':'192.0.2.2'}).status_code,403)
+        self.assertEqual(login({'X-Real-IP':'192.0.2.1','X-Niort-Client':'ignored'}).status_code,303)
+        self.assertEqual(client.get('/open/0',base_url=origin).status_code,200)
+        self.assertEqual(client.get('/open/3',base_url=origin).status_code,404)
+        self.assertEqual(client.get('/portal.sqlite3',base_url=origin).status_code,404)
+        self.assertEqual(client.get('/niort.key',base_url=origin).status_code,404)
+        self.assertEqual(db.read_bytes(), self.path.read_bytes())
+        (home/'niort.key').write_bytes(secrets.token_bytes(32))
+        with self.assertRaises(ValueError):
+            load(home)
+
     def test_email(self):
         sent = threading.Event()
         box = []
@@ -282,7 +310,26 @@ class Portal(unittest.TestCase):
         self.login()
         with transaction(self.path) as db:
             rows = db.execute('SELECT * FROM files').fetchall()
-        self.assertEqual(len(rows),80)
+        self.assertEqual(len(rows),104)
+        self.assertEqual(sum(r['course']=='micro' for r in rows),34)
+        self.assertEqual(sum(r['name'].endswith('.pdf') for r in rows),37)
+        self.assertEqual(sum(r['name'].endswith('.zip') for r in rows),12)
+        # Exercise the actual EU WSGI adapter with the real materials and synthetic rights.
+        origin = 'https://sample.eu.pythonanywhere.com'
+        app = application_for(self.path, self.key, 'sample')
+        for code, both in [('000002',False), ('000001',True)]:
+            client = app.test_client()
+            signed_in = client.post('/login', base_url=origin,
+                headers={'Origin':origin, 'X-Real-IP':'192.0.2.16'},data={'student':code})
+            self.assertEqual(signed_in.status_code,303)
+            for row in rows:
+                allowed = both or row['course']=='micro'
+                res = client.get('/download/'+row['id'],base_url=origin,headers={'Range':'bytes=0-4'})
+                self.assertEqual(res.status_code,206 if allowed else 404)
+                if allowed:
+                    self.assertEqual(res.data,row['body'][:5])
+            self.assertEqual(client.get('/courses/micro',base_url=origin).data.count(b'/download/'),34)
+            self.assertEqual(client.get('/courses/metrics',base_url=origin).data.count(b'/download/'),70 if both else 0)
         for row in rows:
             url = '/download/'+row['id']
             body = row['body']
