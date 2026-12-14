@@ -11,9 +11,11 @@ concurrency:
   cancel-in-progress: false
 jobs:
   build:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - run: python scripts/guard_niort.py static --tracked
       - uses: actions/setup-node@v4
         with:
           node-version: '22'

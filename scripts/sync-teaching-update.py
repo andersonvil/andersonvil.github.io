@@ -34,47 +34,6 @@ def bundle(files, target):
             members[name] = digest(p)
     archives.append(dict(url='/' + target.relative_to(STATIC).as_posix(), members=members))
 
-# Microeconomics III: the exercise sheet belongs to Part II; the mixed quiz
-# spans game theory and risk and therefore has its own self-assessment section.
-micro = groups['microeconomics-iii-niort']
-practice_part = 'Self-assessment — Game theory and risk'
-if practice_part not in micro['parts']:
-    micro['parts'].append(practice_part)
-micro_source = SOURCE / 'Niort/2026-27/Microéconomie III'
-for relative, url, label, part, fmt, category in [
-    ('partie2/td/serie01.pdf', '/files/teaching/niort/microeconomics-iii/part-2/td/serie01.pdf', 'Exercise series 1 — Game theory and competitive strategies', micro['parts'][1], 'PDF', 'exercises'),
-    ('QCM/lab_microeconomie3.html', '/files/teaching/niort/microeconomics-iii/qcm/lab_microeconomie3.html', 'Online practice quiz (QCM) — Game theory and risk', practice_part, 'Interactive HTML', 'self_assessment'),
-]:
-    source = (SOURCE / 'Niort/Mock-Exams/Microéconomie L3' / relative
-              if category == 'self_assessment' else micro_source / relative)
-    copy(source, STATIC / url.lstrip('/'))
-    if category == 'self_assessment':
-        # Question la10 includes a long sentence in a no-wrap math span.
-        target = STATIC / url.lstrip('/')
-        mobile_style = '<style id="quiz-mobile-layout">@media(max-width:520px){.qtext .m{white-space:normal}}</style>'
-        target.write_text(source.read_text(encoding='utf-8').replace('</head>', mobile_style + '</head>', 1), encoding='utf-8')
-        copies[-1].update(source_sha256=copies[-1]['sha256'], sha256=digest(target), adaptation='Mobile wrapping in question text only; source document unchanged')
-    resource = next((r for r in micro['resources'] if r['file'] == url), None)
-    if resource is None:
-        resource = dict(file=url)
-        micro['resources'].append(resource)
-    resource.update(label=label, part=part, format=fmt, kind=category, bytes=(STATIC / url.lstrip('/')).stat().st_size)
-    if fmt == 'PDF':
-        resource['pages'] = 6
-
-niort = groups['econometrics-niort']
-part = 'Self-assessment — Sessions 1 and 2'
-if part not in niort['parts']:
-    niort['parts'].append(part)
-url = '/files/teaching/niort/econometrics/qcm/lab_econometrie_seances1-2.html'
-copy(SOURCE / 'Niort/Mock-Exams/Econométrie/QCM/lab_econometrie_seances1-2.html', STATIC / url.lstrip('/'))
-resource = next((r for r in niort['resources'] if r['file'] == url), None)
-if resource is None:
-    resource = dict(file=url)
-    niort['resources'].append(resource)
-resource.update(label='Online practice quiz (QCM) — Simple regression and OLS properties', part=part,
-                format='Interactive HTML', kind='self_assessment', bytes=(STATIC / url.lstrip('/')).stat().st_size)
-
 m1 = groups['econometrics-m1']
 mock_source = SOURCE / 'CY-Cergy-Paris-Université/Mock-Exams/Econometrics-M1'
 mock_files = []
@@ -123,48 +82,8 @@ for number, solutions, source in sorted(inputs):
     m2['resources'].append(dict(file=url, label=f'Mock exam {number} — {label}', part=part,
                                format='PDF', kind='mock_exams', pages=len(PdfReader(source).pages), bytes=target.stat().st_size))
 
-micro_exam_part = 'Examen blanc 1'
-if micro_exam_part not in micro['parts']:
-    micro['parts'].append(micro_exam_part)
-micro_exam_files = []
-for filename, label in [('examen_blanc_1.pdf', 'Sujet'), ('corrige_blanc_1.pdf', 'Corrigé')]:
-    source = SOURCE / 'Niort/Mock-Exams/Microéconomie L3/CC' / filename
-    url = '/files/teaching/niort/microeconomics-iii/mock-exams/' + filename
-    target = STATIC / url.lstrip('/')
-    copy(source, target)
-    micro_exam_files.append((filename, target))
-    resource = next((r for r in micro['resources'] if r['file'] == url), None)
-    if resource is None:
-        resource = dict(file=url)
-        micro['resources'].append(resource)
-    resource.update(label=f'{micro_exam_part} — {label}', part=micro_exam_part, format='PDF',
-                    kind='mock_exams', pages=len(PdfReader(source).pages), bytes=target.stat().st_size)
-
-niort_exam_part = 'Examen blanc 1'
-if niort_exam_part not in niort['parts']:
-    niort['parts'].append(niort_exam_part)
-niort_exam_files = []
-for filename, label in [('examen_blanc_1.pdf', 'Sujet'), ('corrige_blanc_1.pdf', 'Corrigé')]:
-    source = SOURCE / 'Niort/Mock-Exams/Econométrie/CC' / filename
-    url = '/files/teaching/niort/econometrics/mock-exams/' + filename
-    target = STATIC / url.lstrip('/')
-    copy(source, target)
-    niort_exam_files.append((filename, target))
-    resource = next((r for r in niort['resources'] if r['file'] == url), None)
-    if resource is None:
-        resource = dict(file=url)
-        niort['resources'].append(resource)
-    resource.update(label=f'{niort_exam_part} — {label}', part=niort_exam_part, format='PDF',
-                    kind='mock_exams', pages=len(PdfReader(source).pages), bytes=target.stat().st_size)
-
 # Archives use the same public bytes as the individual downloads.
 for group, part, url, files, label in [
-    (micro, practice_part, '/files/teaching/niort/microeconomics-iii/qcm.zip',
-     [('lab_microeconomie3.html', STATIC / 'files/teaching/niort/microeconomics-iii/qcm/lab_microeconomie3.html')], 'Practice quiz — Complete download'),
-    (micro, 'Examen blanc — Téléchargement complet', '/files/teaching/niort/microeconomics-iii/mock-exams.zip', micro_exam_files, 'Examen blanc 1 — Sujet et corrigé'),
-    (niort, 'Self-assessment — Sessions 1 and 2', '/files/teaching/niort/econometrics/qcm.zip',
-     [('lab_econometrie_seances1-2.html', STATIC / 'files/teaching/niort/econometrics/qcm/lab_econometrie_seances1-2.html')], 'Practice quiz — Complete download'),
-    (niort, 'Examen blanc — Téléchargement complet', '/files/teaching/niort/econometrics/mock-exams.zip', niort_exam_files, 'Examen blanc 1 — Sujet et corrigé'),
     (m1, 'Mock exams — Complete download', '/files/teaching/cy-cergy/m1-econometrics/mock-exams.zip', mock_files, 'Mock exams 1, 2 and 3 — Question papers and available solutions'),
     (m2, 'Mock exams — Complete download', '/files/teaching/cy-cergy/m2-econometrics/mock-exams.zip', m2_files, 'Mock exams — Available question papers and solutions'),
 ]:
@@ -269,6 +188,8 @@ def technical_sections(resources):
 
 views = []
 for g in teaching['groups']:
+    if g.get('restricted'):
+        continue
     cards, technical = [], []
     for r in g['resources']:
         suffix = Path(r['file']).suffix.lower()
@@ -301,7 +222,7 @@ def scalar(v):
 
 lines = [f'{k} = {scalar(v)}' for k, v in teaching.items() if k != 'groups']
 for g in teaching['groups']:
-    lines += ['', '[[groups]]'] + [f'{k} = {scalar(v)}' for k, v in g.items() if k != 'resources']
+    lines += ['', '[[groups]]'] + [f'{k} = {scalar(v)}' for k, v in g.items() if k != 'resources' or g.get('restricted')]
     for r in g['resources']:
         lines += ['', '[[groups.resources]]'] + [f'{k} = {scalar(v)}' for k, v in r.items()]
 catalogue.write_text('\n'.join(lines) + '\n', encoding='utf-8')

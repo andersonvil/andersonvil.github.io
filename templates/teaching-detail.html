@@ -24,9 +24,18 @@
   </dl>
   <section><h2>Topics documented in the material</h2><ul>{% for topic in group.topics %}<li>{{ topic }}</li>{% endfor %}</ul></section>
   <section class="learning-resources">
+    {% if group.restricted %}
+    <h2>Student Access</h2>
+    {% if config.extra.niort_url %}
+    <a class="button primary" href="{{ config.extra.niort_url }}">Access course materials</a>
+    {% else %}
+    <p>Online access is currently unavailable. Please contact your instructor.</p>
+    {% endif %}
+    {% else %}
     <h2>Resources</h2>
     {% set views = load_data(path="data/course-resource-views.json") %}
     {% for view in views.groups %}{% if view.id == group.id %}{{ learning::cards(view=view) }}{% endif %}{% endfor %}
+    {% endif %}
   </section>
   <footer class="article-footer">{{ context_back::bar(label="Teaching", url="/teaching/") }}</footer>
 </article>

@@ -1,0 +1,7 @@
+# Replace the example hostname. Direct Internet ingress, no upstream proxy.
+courses.example.org {
+    header Strict-Transport-Security "max-age=31536000"
+    reverse_proxy 127.0.0.1:8120 {
+        header_up X-Niort-Client {remote_host}
+    }
+}

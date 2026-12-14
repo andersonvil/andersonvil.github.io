@@ -31,10 +31,9 @@ const assert = (v, m) => { if (!v) throw Error(m); };
         assert(!(await page.locator('.teaching-role').allTextContents()).some(t => t.includes('\u00c2')), 'Teaching separator encoding');
       }
       const hrefs = await page.locator('main a[href]').evaluateAll(es => es.map(e => e.getAttribute('href')));
+      assert(!hrefs.some(h => h.includes("/files/teaching/niort/")), "Private link exposed");
       const expected = [...files, ...archives].filter(f => route === '/code-data/' ||
         route === '/teaching/' && !f.url.endsWith('.zip') ||
-        route.includes('econometrics-niort') && f.url.includes('/niort/econometrics/') ||
-        route.includes('microeconomics-iii-niort') && f.url.includes('/microeconomics-iii/') ||
         route.includes('econometrics-m2') && f.url.includes('/m2-econometrics/') ||
         route.includes('econometrics-m1') && f.url.includes('/m1-econometrics/'));
       for (const f of expected) {

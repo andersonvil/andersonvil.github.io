@@ -22,11 +22,11 @@ def bundle(src,target):
 teaching=tomllib.loads((ROOT/'data/teaching_resources.toml').read_text(encoding='utf-8-sig'))
 groups={g['id']:g for g in teaching['groups']}
 for g in groups.values():
+    if g.get('restricted'):continue
     g.pop('year_note',None);g.pop('institutionalWordingToConfirm',None)
     g['parts']=['Course materials']
     for r in g['resources']:r['part']='Course materials'
 groups['microeconomics-l1']['title']='Microeconomics — L1'
-groups['microeconomics-iii-niort']['title']='Microeconomics III — L3'
 g=groups['econometrics-l3'];g['summary']='Chapter-based exercises, teaching datasets, and previous continuous assessments with supplied answer keys.'
 g['parts']=['Chapter exercises','Teaching datasets','Previous continuous assessments (CC)']
 for r in g['resources']:r['part']='Chapter exercises'
@@ -45,42 +45,6 @@ for p in sorted((cy/'Previous-Exams/Previous-CC/L3-Econometrics').glob('*.pdf'))
     year=re.search(r'\d{4}-\d{2}',p.stem)[0]
     kind='Answer key' if p.stem.endswith('Rep') else 'Question paper'
     g['resources'].append(resource(p,f'files/teaching/cy-cergy/l3-econometrics/previous-cc/{p.name}',f'CC {year} — {kind}','Previous continuous assessments (CC)'))
-
-# The new folders are the course/session structure supplied by the author.
-g=groups['econometrics-niort'];g['title']='Econometrics — L3'
-g['summary']='Session 1 introduces covariance, correlation, descriptive evidence, and simple regression. Session 2 develops sampling, probability, estimator distributions and inference, with course and exercise code in Python, R and Stata, notebooks, data and interactive simulators.'
-g['topics']=['Covariance and correlation','Simple regression','Sampling and probability','Estimator distributions and inference','Python, R and Stata','Notebooks and interactive simulation']
-g['parts']=['Practical instructions','Session 1 — Covariance, correlation and regression','Session 2 — Sampling, probability and inference']
-g['resources']=[dict(label='Practical README',file='/teaching/practical-readme/',format='HTML',part='Practical instructions')]
-niort=SOURCE/'Niort/2026-27'
-for n,part in zip([1,2],g['parts'][1:]):
-    session=niort/f'Econométrie/seance0{n}/seance0{n}'
-    for p in sorted(session.rglob('*')):
-        if not p.is_file():continue
-        rel=p.relative_to(session)
-        # All supplied files are copied; test reports remain in the full session archive.
-        url=copy(p,f'files/teaching/niort/econometrics/session-0{n}/{rel.as_posix()}')
-        if 'tests' in rel.parts:continue
-        if p.suffix=='.pdf':label='Course support' if rel.parts[0]=='support' else 'Exercise sheet'
-        elif p.suffix=='.dta':label=f'Dataset — {p.stem}'
-        elif p.suffix=='.html':label='Interactive covariance simulator' if n==1 else 'Interactive sampling simulator'
-        elif p.suffix=='.ipynb':label=('Exercises' if p.stem.startswith('td') else 'Course')+' — '+('R' if '_R' in p.stem else 'Python')+' notebook'
-        else:label={'seance': 'Course','td':'Exercises','generer_dta':'Data export utility','generer_annexes':'Annex-generation utility'}.get(next((k for k in ['generer_dta','generer_annexes','seance','td'] if p.stem.startswith(k)),''),p.stem)+' — '+p.suffix[1:]
-        g['resources'].append(dict(label=label,file=url,part=part,format={'.pdf':'PDF','.dta':'Stata data','.html':'Interactive HTML','.ipynb':'Jupyter notebook'}.get(p.suffix,p.suffix[1:].upper()),bytes=p.stat().st_size))
-    b=bundle(session,f'files/teaching/niort/econometrics/session-0{n}.zip');b['part']=part;g['resources'].append(b)
-
-g=groups['microeconomics-iii-niort'];g['summary']='Microeconomic foundations, strategic decisions and Nash equilibrium, followed by risk, insurance, portfolio choice and private information, with exercises, Python/R programs and interactive simulators.'
-g['parts']=['Part I — Foundations','Part II — Strategic decisions and games','Part III — Risk and information']
-for r in g['resources']:r['part']=g['parts'][0] if 'session-01' in r['file'] else g['parts'][1]
-session=niort/'Microéconomie III/partie3'
-for p in sorted(session.rglob('*')):
-    if not p.is_file():continue
-    rel=p.relative_to(session);url=copy(p,'files/teaching/niort/microeconomics-iii/part-3/'+rel.as_posix())
-    if 'tests' in rel.parts:continue
-    labels={'partie3':'Part III — Course support (sessions V–VIII)','partie3.py':'Course figures and calculations — Python','partie3.R':'Course figures and calculations — R','generer_annexes':'Annex-generation utility','serie05':'Exercise series 5','serie06':'Exercise series 6','serie07':'Exercise series 7','serie08':'Exercise series 8','supplement_pr':'Supplement — Pindyck & Rubinfeld','supplement_varian':'Supplement — Varian','mutualisation':'Risk pooling simulator','diversification-correlation':'Diversification and correlation simulator','choix-portefeuille':'Portfolio choice simulator','cascade-informationnelle':'Information cascade simulator'}
-    g['resources'].append(dict(label=labels.get(p.name,labels.get(p.stem,p.name)),file=url,part=g['parts'][2],format={'.pdf':'PDF','.html':'Interactive HTML'}.get(p.suffix,p.suffix[1:].upper()),bytes=p.stat().st_size))
-b=bundle(session,'files/teaching/niort/microeconomics-iii/part-3.zip');b['part']=g['parts'][2];g['resources'].append(b)
-g['resources'].append(dict(label='Practical README',file='/teaching/practical-readme/#microeconomics',format='HTML',part=g['parts'][2]))
 
 g=groups['data-analysis-l3'];g['parts']=[f'TD0{n}' for n in range(1,6)]
 for r in g['resources']:
@@ -106,7 +70,7 @@ for k,v in teaching.items():
     if k!='groups':lines.append(f'{k} = {scalar(v)}')
 for g in teaching['groups']:
     lines+=['','[[groups]]']
-    lines += [f'{k} = {scalar(v)}' for k,v in g.items() if k!='resources']
+    lines += [f'{k} = {scalar(v)}' for k,v in g.items() if k!='resources' or g.get('restricted')]
     for r in g['resources']:
         lines+=['','[[groups.resources]]']+[f'{k} = {scalar(v)}' for k,v in r.items()]
 (ROOT/'data/teaching_resources.toml').write_text('\n'.join(lines)+'\n',encoding='utf-8')

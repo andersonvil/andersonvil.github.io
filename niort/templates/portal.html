@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% if course %}{{ allowed[course] }}{% elif allowed %}Course materials{% else %}Student Access{% endif %} | UCO Niort</title>
+<style>
+:root{color-scheme:light dark;--paper:#f7f5ef;--surface:#fff;--ink:#102a43;--text:#173044;--teal:#0a6965;--line:#c7d2d4;--muted:#526874;--rust:#9c4829}
+@media(prefers-color-scheme:dark){:root{--paper:#091a27;--surface:#102a3b;--ink:#faf7ed;--text:#e3edf2;--teal:#85dbcf;--line:#415866;--muted:#b3c5cd;--rust:#ffae88}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--paper);color:var(--text);font:1rem/1.6 system-ui,sans-serif}
+header{border-bottom:1px solid var(--line)}
+nav,main{width:min(60rem,92%);margin:auto}
+nav,nav div,.row{display:flex;align-items:center;justify-content:space-between;gap:1rem;flex-wrap:wrap}
+nav{padding:1.15rem 0}
+strong,h1,h2{font-family:Georgia,serif;color:var(--ink);line-height:1.15}
+strong{font-size:1.38rem}
+h1{font-size:clamp(2.15rem,6vw,3.3rem);margin:.4rem 0 1.5rem;letter-spacing:-.03em}
+h2{font-size:1.65rem;margin:0 0 1rem}
+h3{font-size:1rem;margin:1.6rem 0 .4rem}
+a,.link{color:var(--teal);font-weight:650;text-underline-offset:.25em}
+.link{padding:0;text-decoration:underline;background:none;border:0}
+main{padding:clamp(2rem,7vw,5rem) 0}
+section{padding:clamp(1.2rem,4vw,2.4rem);background:var(--surface);border:1px solid var(--line);border-radius:1rem;margin-bottom:1.4rem;overflow-wrap:anywhere}
+.login{max-width:31rem;margin:3vh auto;box-shadow:0 14px 38px #0718270f}
+.eyebrow{font-size:.78rem;color:var(--teal);font-weight:750;letter-spacing:.11em;text-transform:uppercase;margin:0}
+label{font-weight:700;display:block}
+small{display:block;color:var(--muted);font-size:.92rem}
+button,input{font:inherit;min-height:44px}
+button{cursor:pointer;font-weight:650}
+.login input,.login button{width:100%;margin-top:1rem;padding:.8rem;border-radius:.55rem;border:1px solid var(--muted)}
+.login input{background:var(--paper);letter-spacing:.22em;font-size:1.2rem;color:var(--ink)}
+.login button{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+:focus-visible{outline:3px solid #cc7d00;outline-offset:4px}
+.row{border-top:1px solid var(--line);gap:.45rem;padding:.8rem 0}
+.row span{flex:1 1 16rem}
+.row a{padding:.5rem .3rem}
+[role=alert],aside{color:var(--rust);font-weight:600}
+aside{text-align:center;font-size:.86rem}
+@media(max-width:480px){nav{gap:.15rem}nav div{width:100%}.row{justify-content:start}.row span{flex-basis:100%}}
+</style>
+</head>
+<body>
+<header><nav aria-label="Main"><strong>Anderson Vil</strong><div><a href="{{ teaching }}">← Teaching</a>
+{% if allowed %}<form action="/logout" method="post"><button class="link">Sign out</button></form>{% endif %}</div></nav></header>
+<main>
+{% if preview %}<aside>Local preview · Sample accounts and materials</aside>{% endif %}
+{% if not allowed %}
+<section class="login">
+<p class="eyebrow">UCO Niort · {{ year }}</p>
+<h1>Student Access</h1>
+{% if error %}<p role="alert">{{ error }}</p>{% endif %}
+{% if verify %}
+<form action="/verify" method="post">
+<label for="pin">Verification code</label>
+<small id="hint">If eligible, you’ll receive an eight-digit code by university email. It expires in five minutes.</small>
+<input id="pin" name="pin" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" autocomplete="one-time-code" aria-describedby="hint" required>
+<button>Verify and continue</button></form><p><a href="/">Start again</a></p>
+{% else %}
+<form action="/login" method="post" autocomplete="off" novalidate>
+<label for="student">Student ID</label>
+<small id="hint">Enter your six-digit student ID</small>
+<input id="student" name="student" type="password" inputmode="numeric" pattern="[0-9]{6}" aria-describedby="hint" autocomplete="off" required>
+<button>Access course materials</button>
+</form>
+{% endif %}
+</section>
+{% else %}
+<p class="eyebrow">UCO Niort · {{ year }}</p>
+{% if not course %}
+<h1>Course materials</h1>
+{% for id,title in allowed.items() %}<section><h2>{{ title }}</h2><a href="/courses/{{ id }}">View resources →</a></section>{% endfor %}
+{% else %}
+<h1>{{ allowed[course] }}</h1>
+<p><a href="/courses">← All my courses</a></p>
+{% for part,groups in parts.items() %}
+<section><h2>{{ part }}</h2>
+{% for category,items in groups.items() %}
+{% if category and category != part %}<h3>{{ category }}</h3>{% endif %}
+{% for item in items %}
+<div class="row"><span>{{ item.label }}<small>{{ item.name }}</small></span>
+{% if item.name.lower().endswith(('.pdf','.html','.txt')) %}<a href="/open/{{ item.id }}" target="_blank" rel="noopener" aria-label="Open {{ item.name }} in a new tab">Open ↗</a>{% endif %}
+<a href="/download/{{ item.id }}" aria-label="Download {{ item.name }}">Download</a></div>
+{% endfor %}{% endfor %}</section>
+{% else %}<p>No materials are available yet.</p>{% endfor %}
+{% endif %}
+{% endif %}
+</main>
+</body></html>

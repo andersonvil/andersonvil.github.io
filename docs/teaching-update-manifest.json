@@ -1,23 +1,6 @@
 {
   "files": [
     {
-      "source": "Niort/2026-27/Microéconomie III/partie2/td/serie01.pdf",
-      "url": "/files/teaching/niort/microeconomics-iii/part-2/td/serie01.pdf",
-      "sha256": "e9c4a176ff30ab8ffc18f93016583cea1efa06df41292f3d8d2942bbc810da24"
-    },
-    {
-      "source": "Niort/Mock-Exams/Microéconomie L3/QCM/lab_microeconomie3.html",
-      "url": "/files/teaching/niort/microeconomics-iii/qcm/lab_microeconomie3.html",
-      "sha256": "5e875f9f4eea6bb4e6e5d9a29086cbe4ab324f79d5e9a73b089fcdc5cf339596",
-      "source_sha256": "27bfac5a52fdfef68afa31ac5bdb231d52bf88bf05d342e76257767f21e9ad5d",
-      "adaptation": "Mobile wrapping in question text only; source document unchanged"
-    },
-    {
-      "source": "Niort/Mock-Exams/Econométrie/QCM/lab_econometrie_seances1-2.html",
-      "url": "/files/teaching/niort/econometrics/qcm/lab_econometrie_seances1-2.html",
-      "sha256": "a71fe0d9662ce6d6c55b48bbbab126c23dd56cb7970d4dff197a358db909cb98"
-    },
-    {
       "source": "CY-Cergy-Paris-Université/Mock-Exams/Econometrics-M1/Mock1_statement.pdf",
       "url": "/files/teaching/cy-cergy/m1-econometrics/mock-exams/Mock1_statement.pdf",
       "sha256": "1d8b1e57fe7511c1d73a283ce064f3f4137cd79b91bef18da77032b9d6426944"
@@ -61,26 +44,6 @@
       "source": "CY-Cergy-Paris-Université/Mock-Exams/Econometrics-M2&PhD/Mock4_solutions_v1.pdf",
       "url": "/files/teaching/cy-cergy/m2-econometrics/mock-exams/Mock4_solutions_v1.pdf",
       "sha256": "f97ba377fba5f7f15757fed4bf04eb423a438b138aebbc9a8d191d70309bb007"
-    },
-    {
-      "source": "Niort/Mock-Exams/Microéconomie L3/CC/examen_blanc_1.pdf",
-      "url": "/files/teaching/niort/microeconomics-iii/mock-exams/examen_blanc_1.pdf",
-      "sha256": "95cd18edbcd14e239f122bfb58cf306b636238fe68478ea2d8330125ce22cdcd"
-    },
-    {
-      "source": "Niort/Mock-Exams/Microéconomie L3/CC/corrige_blanc_1.pdf",
-      "url": "/files/teaching/niort/microeconomics-iii/mock-exams/corrige_blanc_1.pdf",
-      "sha256": "b091561476e1d8dc281bbb9dea11c21be28b32ebc5612a86b0c1ab871e03bfdd"
-    },
-    {
-      "source": "Niort/Mock-Exams/Econométrie/CC/examen_blanc_1.pdf",
-      "url": "/files/teaching/niort/econometrics/mock-exams/examen_blanc_1.pdf",
-      "sha256": "c74350256772680bd675e8dd797c81d4c5b31e6e0d1c0a4c49c37db35f6bdf52"
-    },
-    {
-      "source": "Niort/Mock-Exams/Econométrie/CC/corrige_blanc_1.pdf",
-      "url": "/files/teaching/niort/econometrics/mock-exams/corrige_blanc_1.pdf",
-      "sha256": "09c21a9cbeaf9e508434264b44f4593243ed1a19b9e4ce2b09c2194de7acb51a"
     },
     {
       "source": "CY-Cergy-Paris-Université/2026-27/L3-Data Analysis/TD #1/td01-enonce.pdf",
@@ -184,32 +147,6 @@
     }
   ],
   "archives": [
-    {
-      "url": "/files/teaching/niort/microeconomics-iii/qcm.zip",
-      "members": {
-        "lab_microeconomie3.html": "5e875f9f4eea6bb4e6e5d9a29086cbe4ab324f79d5e9a73b089fcdc5cf339596"
-      }
-    },
-    {
-      "url": "/files/teaching/niort/microeconomics-iii/mock-exams.zip",
-      "members": {
-        "examen_blanc_1.pdf": "95cd18edbcd14e239f122bfb58cf306b636238fe68478ea2d8330125ce22cdcd",
-        "corrige_blanc_1.pdf": "b091561476e1d8dc281bbb9dea11c21be28b32ebc5612a86b0c1ab871e03bfdd"
-      }
-    },
-    {
-      "url": "/files/teaching/niort/econometrics/qcm.zip",
-      "members": {
-        "lab_econometrie_seances1-2.html": "a71fe0d9662ce6d6c55b48bbbab126c23dd56cb7970d4dff197a358db909cb98"
-      }
-    },
-    {
-      "url": "/files/teaching/niort/econometrics/mock-exams.zip",
-      "members": {
-        "examen_blanc_1.pdf": "c74350256772680bd675e8dd797c81d4c5b31e6e0d1c0a4c49c37db35f6bdf52",
-        "corrige_blanc_1.pdf": "09c21a9cbeaf9e508434264b44f4593243ed1a19b9e4ce2b09c2194de7acb51a"
-      }
-    },
     {
       "url": "/files/teaching/cy-cergy/m1-econometrics/mock-exams.zip",
       "members": {

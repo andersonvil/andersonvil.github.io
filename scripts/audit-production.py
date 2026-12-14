@@ -4,6 +4,7 @@ from html.parser import HTMLParser
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import xml.etree.ElementTree as ET
+from guard_niort import audit
 
 ROOT = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -11,6 +12,7 @@ parser.add_argument('--build-dir', default='public-production')
 args = parser.parse_args()
 build = (ROOT / args.build_dir).resolve()
 assert build.is_relative_to(ROOT) and build.is_dir()
+audit(build)
 base = 'https://andersonvil.github.io'
 
 class Page(HTMLParser):

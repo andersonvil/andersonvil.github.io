@@ -17,6 +17,8 @@ highlight_theme = "css"
 smart_punctuation = true
 
 [extra]
+# Dedicated HTTPS origin. Empty keeps both public course pages closed.
+niort_url = ""
 site_mode = "production"
 cv_url = "/files/cv/anderson-vil-cv-provisional.pdf"
 

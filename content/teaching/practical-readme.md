@@ -31,85 +31,9 @@ Le dossier s'enrichit progressivement : les nouvelles séances reprennent cette 
 4. Installer les dépendances du langage retenu et exécuter les blocs dans leur ordre.
 5. Comparer les statistiques, coefficients et graphiques au support. Vérifier l'échantillon et les variables avant de comparer les dernières décimales.
 
-## Économétrie L3 — UCO Niort
+## UCO Niort {#microeconomics}
 
-La [page du cours](/teaching/econometrics-niort/) distingue les séances. La séance 1 porte sur la covariance, la corrélation et la régression simple ; la séance 2 développe l'échantillonnage, les probabilités et l'inférence. Chaque dossier contient le support, la série, les versions Python/R/Stata, leurs notebooks et un simulateur.
-
-- [Dossier complet de la séance 1](/files/teaching/niort/econometrics/session-01.zip)
-- [Dossier complet de la séance 2](/files/teaching/niort/econometrics/session-02.zip)
-
-### Python
-
-Utilisez Python 3.10 ou plus récent. Depuis un environnement de travail, installez :
-
-```
-python -m pip install numpy pandas matplotlib scipy statsmodels wooldridge jupyterlab
-```
-
-À la racine de la séance 1 :
-
-```
-python code/seance01.py
-python code/td01.py
-jupyter lab
-```
-
-À la racine de la séance 2 :
-
-```
-python code/seance02.py
-python code/td02.py
-```
-
-Les blocs Python du cours sont autonomes et peuvent aussi être exécutés dans Spyder ou Colab. Les scripts chargent les jeux pédagogiques via `wooldridge`. Les fichiers `.dta` fournis permettent de travailler avec Stata et de consulter les mêmes bases. Les utilitaires `generer_dta.py` et `generer_annexes.py` servent respectivement à exporter les données et à produire les annexes.
-
-### R et notebooks
-
-Installez les paquets utilisés par les scripts :
-
-```r
-install.packages(c("wooldridge", "ggplot2", "IRkernel"))
-IRkernel::installspec()
-```
-
-Puis, depuis la racine de la séance :
-
-```
-Rscript code/seance01.R
-Rscript code/td01.R
-```
-
-Pour la séance 2, remplacez `01` par `02`. Ouvrez les notebooks `_python.ipynb` avec un noyau Python, et les notebooks `_R.ipynb` avec un noyau R. Exécutez les cellules dans l'ordre. Dans Colab, utilisez un environnement adapté au langage du notebook.
-
-### Stata
-
-Les scripts utilisent les noms simples des fichiers `.dta`. Définissez le dossier courant sur `donnees/`, puis appelez les scripts :
-
-```
-cd "chemin/vers/la/seance/donnees"
-do "../code/seance01.do"
-do "../code/td01.do"
-```
-
-Remplacez `01` par `02` pour la séance 2. Stata doit pouvoir écrire dans le dossier courant pour créer ses fichiers et graphiques. Les versions Stata utilisent les données locales et n'exigent pas le paquet Python.
-
-### Résultats et écarts entre langages
-
-Les scripts affichent des statistiques descriptives, covariances, corrélations, estimations et tests, puis produisent les figures indiquées dans les commentaires de chaque bloc. Certains blocs ouvrent des fenêtres graphiques : fermez-les pour poursuivre. Les simulations fixent une graine, mais Python, R et Stata utilisent des générateurs différents ; les tirages et les dernières décimales peuvent donc différer. Comparez les résultats déterministes à une tolérance numérique raisonnable.
-
-## Microéconomie III — Niort {#microeconomics}
-
-La [page du cours](/teaching/microeconomics-iii-niort/) classe les documents en trois parties. Les simulateurs de la partie II concernent les jeux répétés et le jeu de pile ou face. La partie III associe le cours des séances V à VIII aux séries 5 à 8, aux suppléments, aux programmes Python/R et aux simulateurs de risque, de diversification, de portefeuille et d'information.
-
-Après extraction du [dossier de la partie III](/files/teaching/niort/microeconomics-iii/part-3.zip) :
-
-```
-python -m pip install numpy pandas scipy matplotlib
-python code/partie3.py
-Rscript code/partie3.R
-```
-
-Les commentaires identifient chaque bloc et le calcul correspondant au support. Les figures sont écrites dans le dossier courant. Les simulateurs s'ouvrent directement dans le navigateur.
+[Student Access](/teaching/microeconomics-iii-niort/)
 
 ## Autres cours
 

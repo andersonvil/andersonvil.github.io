@@ -1,0 +1,236 @@
+"""Single-origin course portal. No public object endpoint or static directory."""
+from concurrent.futures import ThreadPoolExecutor
+from email.message import EmailMessage
+from io import BytesIO
+from pathlib import Path
+from urllib.parse import urlsplit
+import hmac
+import ipaddress
+import os
+import re
+import secrets
+import smtplib
+import ssl
+import time
+
+from flask import Flask, abort, make_response, redirect, render_template, request, send_file
+from waitress import serve
+
+from store import COURSES, END, YEAR, config, digest, student_key, transaction
+
+COOKIE = '__Host-niort'
+PENDING = '__Host-challenge'
+MAX_AGE, IDLE = 8*3600, 30*60
+FAIL = 'Unable to verify access. Please try again later.'
+OUTBOX = ThreadPoolExecutor(max_workers=2)
+
+
+def mailer():
+    host, user, password, domain = (os.environ['NIORT_'+k] for k in
+                                    ('SMTP_HOST', 'SMTP_USER', 'SMTP_PASSWORD', 'MAIL_DOMAIN'))
+    if not re.fullmatch(r'[A-Za-z0-9.-]+\.[A-Za-z]{2,}', domain):
+        raise ValueError('University domain required')
+
+    def send(code, pin):
+        msg = EmailMessage()
+        msg['From'], msg['To'], msg['Subject'] = user, code+'@'+domain, 'UCO Niort · Student Access'
+        msg.set_content(f'Your verification code is {pin}. It expires in five minutes.')
+        with smtplib.SMTP_SSL(host, 465, timeout=10, context=ssl.create_default_context()) as smtp:
+            smtp.login(user, password)
+            smtp.send_message(msg)
+    return send
+
+
+def permitted(db, source, now):
+    db.execute('DELETE FROM attempts WHERE stamp<=?', (now-86400,))
+    counts = db.execute('''SELECT count(*),sum(stamp>?),sum(source=? AND stamp>?)
+                           FROM attempts''', (now-600, source, now-60)).fetchone()
+    if any((n or 0) >= limit for n, limit in zip(counts, (360, 60, 5))):
+        return False
+    db.execute('INSERT INTO attempts VALUES (?,?)', (source, now))
+    return True
+
+
+def set_cookie(response, name, token, age):
+    response.set_cookie(name, token, max_age=age, secure=True, httponly=True,
+                        samesite='Lax', path='/')
+
+
+def app_for(path, key, origin, *, send=None, preview=False, clock=time.time):
+    app = Flask(__name__, static_folder=None)
+    app.config.update(MAX_CONTENT_LENGTH=512, MAX_FORM_MEMORY_SIZE=512)
+    host = urlsplit(origin).netloc
+    teaching = 'http://127.0.0.1:8118/teaching/' if preview else 'https://andersonvil.github.io/teaching/'
+
+    @app.before_request
+    def check_request():
+        if request.host != host or request.query_string or request.method not in ('GET','HEAD','POST'):
+            abort(400)
+        if request.method == 'POST':
+            if request.headers.get('Origin') != origin or request.mimetype != 'application/x-www-form-urlencoded':
+                abort(403)
+            if request.headers.get('Sec-Fetch-Site', 'same-origin') != 'same-origin':
+                abort(403)
+
+    @app.after_request
+    def protect(resp):
+        resp.headers.update({
+            'Cache-Control': 'private, no-store, max-age=0',
+            'Pragma': 'no-cache', 'Referrer-Policy': 'same-origin',
+            'X-Content-Type-Options': 'nosniff', 'X-Frame-Options': 'DENY',
+            'Cross-Origin-Resource-Policy': 'same-origin',
+            'X-Robots-Tag': 'noindex, noarchive',
+            'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+        })
+        resp.headers.setdefault('Content-Security-Policy',
+            "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; "
+            "style-src 'unsafe-inline'; form-action 'self'; object-src 'none'")
+        return resp
+
+    @app.errorhandler(Exception)
+    def failed(exc):
+        from werkzeug.exceptions import HTTPException
+        status = exc.code if isinstance(exc, HTTPException) else 503
+        return 'Request unavailable.', status
+
+    def page(**kwargs):
+        return render_template('portal.html', teaching=teaching, year=YEAR, preview=preview, **kwargs)
+
+    def session_hash():
+        return digest(key, 'session', request.cookies.get(COOKIE, ''))
+
+    def current(db):
+        now = int(clock())
+        token = session_hash()
+        db.execute('DELETE FROM sessions WHERE started<=? OR seen<=?', (now-MAX_AGE, now-IDLE))
+        row = db.execute('SELECT metrics FROM sessions JOIN roster USING(student) WHERE token=?',
+                         (token,)).fetchone()
+        if row is None or now >= END:
+            return {}
+        db.execute('UPDATE sessions SET seen=? WHERE token=?', (now, token))
+        return {k: v for k,v in COURSES.items() if k == 'micro' or row['metrics']}
+
+    @app.get('/')
+    def index():
+        with transaction(path) as db:
+            if current(db):
+                return redirect('/courses', 303)
+        return page()
+
+    @app.post('/login')
+    @app.post('/verify')
+    def login():
+        now = int(clock())
+        ip = request.headers.get('X-Niort-Client') if not preview else request.remote_addr
+        source = digest(key, 'ip', str(ipaddress.ip_address(ip)))
+        code = request.form.get('student', '')
+        sid = None
+        verify = request.path == '/verify'
+        with transaction(path) as db:
+            if not permitted(db, source, now) or now >= END:
+                return page(error=FAIL), 429, {'Retry-After': '60'}
+            db.execute('DELETE FROM challenges WHERE expires<=?', (now,))
+            if verify:
+                pending = digest(key, 'challenge', request.cookies.get(PENDING, ''))
+                row = db.execute('SELECT * FROM challenges WHERE token=?', (pending,)).fetchone()
+                proof = digest(key, pending, request.form.get('pin',''))
+                if send and row and hmac.compare_digest(row['proof'], proof):
+                    sid = row['student']
+                elif row and row['tries'] < 3:
+                    db.execute('UPDATE challenges SET tries=tries+1 WHERE token=?', (pending,))
+                    return page(verify=True, error=FAIL), 401
+                db.execute('DELETE FROM challenges WHERE token=?', (pending,))
+            else:
+                valid = bool(re.fullmatch('[0-9]{6}', code)) and len(request.form.getlist('student')) == 1
+                candidate = student_key(key, code) if valid else digest(key, 'invalid', '')
+                row = db.execute('SELECT student FROM roster WHERE student=?', (candidate,)).fetchone()
+                if row:
+                    sid = row['student']
+                if send:
+                    raw = secrets.token_urlsafe(32)
+                    pending = digest(key, 'challenge', raw)
+                    pin = f'{secrets.randbelow(10**8):08d}'
+                    proof = digest(key, pending, pin)
+                    db.execute('INSERT INTO challenges VALUES (?,?,?,?,0)', (pending, sid, proof, now+300))
+                    if sid:
+                        OUTBOX.submit(send, code, pin)
+                    resp = make_response(page(verify=True))
+                    set_cookie(resp, PENDING, raw, 300)
+                    return resp
+            if not sid:
+                return page(error=FAIL, verify=bool(send)), 401
+            token = secrets.token_urlsafe(32)
+            db.execute('DELETE FROM sessions WHERE token=?', (session_hash(),))
+            db.execute('INSERT INTO sessions VALUES (?,?,?,?)',
+                       (digest(key, 'session', token), sid, now, now))
+        resp = redirect('/courses', 303)
+        set_cookie(resp, COOKIE, token, min(MAX_AGE, END-now))
+        set_cookie(resp, PENDING, '', 0)
+        return resp
+
+    @app.post('/logout')
+    def logout():
+        with transaction(path) as db:
+            db.execute('DELETE FROM sessions WHERE token=?', (session_hash(),))
+            db.execute('DELETE FROM challenges WHERE token=?',
+                       (digest(key, 'challenge', request.cookies.get(PENDING, '')),))
+        resp = redirect('/', 303)
+        set_cookie(resp, COOKIE, '', 0)
+        set_cookie(resp, PENDING, '', 0)
+        return resp
+
+    @app.get('/courses')
+    @app.get('/courses/<course>')
+    def courses(course=None):
+        with transaction(path) as db:
+            allowed = current(db)
+            if not allowed:
+                return redirect('/', 303)
+            if course and course not in allowed:
+                abort(404)
+            parts = {}
+            if course:
+                for row in db.execute('''SELECT id,part,category,label,name FROM files
+                                          WHERE course=? ORDER BY rowid''', (course,)):
+                    parts.setdefault(row['part'], {}).setdefault(row['category'], []).append(row)
+        return page(allowed=allowed, course=course, parts=parts)
+
+    @app.get('/open/<file_id>')
+    @app.get('/download/<file_id>')
+    def resource(file_id):
+        with transaction(path) as db:
+            allowed = current(db)
+            if not allowed:
+                abort(401)
+            placeholders = ','.join('?' for _ in allowed)
+            row = db.execute(f'SELECT name,body FROM files WHERE id=? AND course IN ({placeholders})',
+                             (file_id, *allowed)).fetchone()
+            if not row:
+                abort(404)
+        ext = Path(row['name']).suffix.lower()
+        mime = {'.pdf':'application/pdf', '.html':'text/html', '.txt':'text/plain',
+                '.zip':'application/zip'}.get(ext, 'application/octet-stream')
+        inline = request.path.startswith('/open/') and ext in ('.pdf','.html','.txt')
+        resp = send_file(BytesIO(row['body']), download_name=row['name'], mimetype=mime,
+                         as_attachment=not inline, conditional=True, etag=False)
+        if ext == '.html':
+            resp.headers['Content-Security-Policy'] = (
+                "sandbox allow-scripts; default-src 'none'; script-src 'unsafe-inline'; "
+                "style-src 'unsafe-inline'; img-src data:; form-action 'none'; "
+                "base-uri 'none'; frame-ancestors 'none'")
+        return resp
+    return app
+
+
+if __name__ == '__main__':
+    os.umask(0o077)
+    origin = os.environ['NIORT_ORIGIN']
+    mode = os.environ['NIORT_MODE']
+    if not re.fullmatch(r'https://[a-z0-9.-]+', origin) or mode not in ('email', 'id-approved'):
+        raise SystemExit('Configure HTTPS and an approved access mode.')
+    path, key = config()
+    if not path.is_file():
+        raise SystemExit('Initialize private storage first.')
+    app = app_for(path, key, origin, send=mailer() if mode == 'email' else None)
+    serve(app, host='127.0.0.1', port=8120, max_request_body_size=512,
+          max_request_header_size=8192, expose_tracebacks=False)

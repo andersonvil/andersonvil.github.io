@@ -1,5 +1,7 @@
 # Guide pratique de maintenance du site
 
+> **Niort 2026–2027** — Les anciennes procédures de publication de ressources UCO sont archivées. Suivre exclusivement [le guide du service privé](niort/README.md) pour ces deux cours.
+
 Le dépôt du site est **`C:\dev\andersonvil.github.io`**. Tous les chemins ci-dessous sont relatifs à cette racine, sauf mention contraire. Les documents originaux se trouvent dans **`C:\dev\andersonvil-academic-os-sources`**. Le site utilise **Zola**, des templates **Tera**, des données **TOML/JSON**, du Markdown et un rendu mathématique **KaTeX à la construction**. Il n'y a pas de serveur applicatif ni de base de données.
 
 La version éditoriale approuvée est `codex/final-private-v7`, commit `ad690757b16cf724453cc072c40989b8e4b2cb4d`. Sa mise en production est préparée sur `codex/publish-final-v7`, puis intégrée dans `main`. Les contenus approuvés et les restrictions par extrait des poèmes sont conservés.

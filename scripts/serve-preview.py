@@ -3,6 +3,7 @@ from pathlib import Path
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from functools import partial
 import argparse
+from guard_niort import audit
 
 repo = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
@@ -12,6 +13,7 @@ args = parser.parse_args()
 directory = (repo / args.directory).resolve()
 if not directory.is_relative_to(repo) or not directory.is_dir():
     raise SystemExit('Build directory must exist inside this repository.')
+audit(directory)
 
 class PreviewHandler(SimpleHTTPRequestHandler):
     def end_headers(self):

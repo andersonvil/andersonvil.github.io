@@ -30,7 +30,7 @@ for p in (BUILD / 'files/teaching').rglob('*'):
     if p.is_file():
         index[sha(p.read_bytes())].append('/' + p.relative_to(BUILD).as_posix())
 inventory = []
-for folder in ('CY-Cergy-Paris-Université', 'Saint-Germain-en-Laye', 'Niort'):
+for folder in ('CY-Cergy-Paris-Université', 'Saint-Germain-en-Laye'):
     for source in sorted((SOURCE / folder).rglob('*')):
         if not source.is_file():
             continue
@@ -40,21 +40,8 @@ for folder in ('CY-Cergy-Paris-Université', 'Saint-Germain-en-Laye', 'Niort'):
         if not matches:
             if re.fullmatch(r'TD #[123]\.zip', source.name):
                 reason = 'Instructor working archive; student files are synchronized from the approved TD folder, corrected notebooks excluded'
-            elif source.name == 'lab_microeconomie3.html':
-                target = BUILD / 'files/teaching/niort/microeconomics-iii/qcm/lab_microeconomie3.html'
-                published = target.read_text(encoding='utf-8')
-                assert re.sub(r'<style id="quiz-mobile-layout">.*?</style>', '', published, flags=re.S) == source.read_text(encoding='utf-8')
-                matches = ['/' + target.relative_to(BUILD).as_posix()]
-                reason = 'Source preserved, with only a mobile question-text wrapping stylesheet added to the public copy'
             else:
-                assert source.name in ('jeux-repetes-simulateur.html', 'pile-ou-face-simulateur.html'), relative
-                target = BUILD / 'files/teaching/niort/microeconomics-iii' / source.name
-                raw = BeautifulSoup(source.read_text(encoding='utf-8'), 'html.parser')
-                wrapped = BeautifulSoup(target.read_text(encoding='utf-8'), 'html.parser')
-                assert str(raw.select_one('.wrap')) == str(wrapped.select_one('.wrap'))
-                assert [str(x) for x in raw.select('style, script')] == [str(x) for x in wrapped.select('style, script')]
-                matches = ['/' + target.relative_to(BUILD).as_posix()]
-                reason = 'Approved HTML document wrapper preserved; simulator markup, styles and scripts identical to source'
+                raise AssertionError(relative)
         inventory.append(dict(source=relative, urls=matches, note=reason))
 (ROOT / 'docs/teaching-update-source-inventory.json').write_text(json.dumps(inventory, ensure_ascii=False, indent=2) + '\n', encoding='utf-8')
 archive_members = 0
@@ -71,6 +58,9 @@ for archive in manifest['archives']:
 # Every previously catalogued URL survives; all student-facing originals remain on disk.
 preserved = 0
 for group_id, old in old_groups.items():
+    if group_id.endswith('-niort'):
+        assert not groups[group_id]['resources']
+        continue
     urls = {r['file'] for r in groups[group_id]['resources']}
     previous = {r['file'] for r in old['resources']}
     if group_id == 'econometrics-m2':
@@ -82,7 +72,7 @@ for group_id, old in old_groups.items():
     assert previous <= urls, group_id
     preserved += len(old['resources'])
 for name in subprocess.check_output(['git', 'ls-tree', '-r', '--name-only', 'main', 'static/files'], cwd=ROOT).decode().splitlines():
-    assert (ROOT / name).is_file(), name
+    assert (ROOT / name).is_file() != name.startswith('static/files/teaching/niort/'), name
 
 catalogue = page('/code-data/')
 for group_id, group in groups.items():
@@ -104,17 +94,9 @@ for a in cy.select('.dataset-grid a'):
     with zipfile.ZipFile(BUILD / a['href'].lstrip('/')) as z:
         assert set(z.namelist()) == {p.relative_to(folder).as_posix() for p in folder.rglob('*') if p.is_file()}
 
-for card in page('/teaching/econometrics-niort/').select('.learning-card')[1:3]:
-    assert [a.span.text for a in card.select('.learning-primary a')] == ['Course support', 'Exercise sheet']
-micro_cards = page('/teaching/microeconomics-iii-niort/').select('.learning-card')
-part3 = next(card for card in micro_cards if card.h3.text == 'Part III — Risk and information')
-assert [Path(a['href']).name for a in part3.select('.learning-primary a')] == ['partie3.pdf', 'serie05.pdf', 'serie06.pdf', 'serie07.pdf', 'serie08.pdf']
-part2 = next(card for card in micro_cards if card.h3.text == 'Part II — Strategic decisions and games')
-assert [Path(a['href']).name for a in part2.select('.learning-primary a')] == ['sessions-02-04.pdf', 'serie01.pdf']
-practice = next(card for card in micro_cards if card.h3.text == 'Self-assessment — Game theory and risk')
-assert Path(practice.select_one('.learning-primary a')['href']).name == 'lab_microeconomie3.html'
-mock_exam = next(card for card in micro_cards if card.h3.text == 'Examen blanc 1')
-assert [Path(a['href']).name for a in mock_exam.select('.learning-primary a')] == ['examen_blanc_1.pdf', 'corrige_blanc_1.pdf']
+for name in ('econometrics-niort', 'microeconomics-iii-niort'):
+    course = page('/teaching/'+name+'/')
+    assert not course.select('.learning-card') and 'Student Access' in course.get_text()
 tds = page('/teaching/data-analysis-l3/').select('.learning-card')
 assert [c.h3.text for c in tds] == [f'TD{n:02}' for n in range(1, 6)]
 for n in range(2, 6):
